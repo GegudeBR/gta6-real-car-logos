@@ -1,5 +1,9 @@
 # Real Car Logos for GTA VI
 
+## ➡️ [Download the mod](https://github.com/robin00795/gta6-real-car-logos/releases/latest)
+
+Take `Vrais-Logos-Voitures-1.1.zip`. The green "Code" button only gives the source code, which does not install.
+
 Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
 Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
 
@@ -28,7 +32,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 ## Install
 
-1. Download the zip from the **Releases** page (not the green "Code" button, which only gives the sources).
+1. Download the zip from the [Releases page](https://github.com/robin00795/gta6-real-car-logos/releases/latest) (not the green "Code" button, which only gives the sources).
 2. Close the game and its launcher.
 3. Unzip the folder somewhere, but not in the `mods` folder.
 4. Run `Installer.bat`. Give the game folder (the one with `game_scarlett_master.exe`), then the `mods` folder.
@@ -69,7 +73,7 @@ Names and logos belong to their owners.
 Remplace les logos fictifs des voitures par ceux des vraies marques, y compris dans la circulation.
 115 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
 
-1. Télécharge le zip dans la page **Releases** (pas le bouton vert « Code »).
+1. Télécharge le zip dans la [page Releases](https://github.com/robin00795/gta6-real-car-logos/releases/latest) (pas le bouton vert « Code »).
 2. Ferme le jeu et son lanceur.
 3. Dézippe le dossier ailleurs que dans `mods`.
 4. Lance `Installer.bat`, puis donne le dossier du jeu et le dossier `mods`.
