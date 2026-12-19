@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3
+- BMW M5 Competition (`jugular`): the BMW badge is now also on the two tuning bonnets. Cars with one of them had no front badge.
+
 ## 1.2
 - 34 more vehicles: Cadillac, Buick, Rolls-Royce, Bentley, Lincoln, Jeep, Hummer, Chrysler, AMC, Oldsmobile, Mercury, Lexus, Infiniti, Mitsubishi, Volkswagen, Pininfarina, Italdesign. 149 vehicles now show their real name.
 - Mercedes-AMG G 63 (`dubsta`): the star now has real depth, and the spare wheel cover has the star too.

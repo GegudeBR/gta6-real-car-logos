@@ -1,4 +1,4 @@
-VRAIS LOGOS POUR LES VOITURES - version 1.2
+VRAIS LOGOS POUR LES VOITURES - version 1.3
 (English below)
 
 Remplace les logos fictifs des voitures du jeu par ceux des marques reelles
@@ -38,7 +38,7 @@ BON A SAVOIR
 
 ------------------------------------------------------------------------------------------------
 
-REAL CAR LOGOS - version 1.2
+REAL CAR LOGOS - version 1.3
 
 Replaces the game's made-up car badges with those of the real brands. Traffic cars wear them too.
 The 149 vehicles also show their real name (Lamborghini Aventador, Ford Mustang GT...), in all 13

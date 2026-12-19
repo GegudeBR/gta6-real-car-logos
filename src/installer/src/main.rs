@@ -512,7 +512,7 @@ fn run(args: Vec<String>) -> Result<()> {
 }
 
 fn main() {
-    println!("Vrais logos pour les voitures / Real car logos - 1.2\n");
+    println!("Vrais logos pour les voitures / Real car logos - 1.3\n");
     if let Err(e) = run(std::env::args().skip(1).collect()) {
         println!("\nERREUR / ERROR: {e:#}");
         std::process::exit(1);
