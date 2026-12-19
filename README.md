@@ -5,11 +5,20 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 *[Version française plus bas](#version-française)*
 
+![Corvette, Porsche 911 and BMW M5 in the game](docs/images/corvette-porsche.jpg)
+
 ## What it does
 
 - Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes and more. Traffic cars wear them too.
 - 115 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
 - No game file is modified: the changes are applied in memory.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Porsche 911, front badge](docs/images/porsche-911-front.jpg) | ![Ferrari and Porsche 911](docs/images/ferrari-porsche.jpg) |
+| ![BMW M5 Competition](docs/images/bmw-m5.jpg) | ![Lamborghini Aventador](docs/images/lamborghini-aventador.jpg) |
 
 ## You need
 
