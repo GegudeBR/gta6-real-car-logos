@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5
+- Badges on doors, bonnets and boots are now fixed to the panel. On the Durango SRT 392 (`gresleyxt`), the door badge flew off when the door opened. The same mistake is corrected on 149 vehicles.
+- Badges no longer take the colour of the livery, which could hide them. 137 vehicles corrected.
+- Durango SRT 392 (`gresleyxt`): new "392 HEMI" badge on the front doors.
+- '55 Fairlane (`stanier55`): Ford crest and "Fairlane" script on the bonnet.
+- Ferrari F12berlinetta (`carbonizzare`): the front and wing badges have the exact shape of the original ones.
+- Bugatti Divo (`thrax`) and Lincoln Mark VIII (`arcturus`): the old badge no longer shows around the new one.
+
 ## 1.4
 - Real badges on 148 steering wheels.
 - Jugular (`jugular`): now a Jaguar XE SV Project 8, as its shape suggests. It was a BMW M5 Competition.

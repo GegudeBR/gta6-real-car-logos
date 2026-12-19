@@ -2,7 +2,7 @@
 
 ## ➡️ [Download the mod](https://github.com/robin00795/gta6-real-car-logos/releases/latest)
 
-Take `Vrais-Logos-Voitures-1.4.zip`. The green "Code" button only gives the source code, which does not install.
+Take `Vrais-Logos-Voitures-1.5.zip`. The green "Code" button only gives the source code, which does not install.
 
 Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
 Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
