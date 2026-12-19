@@ -1,22 +1,25 @@
-VRAIS LOGOS POUR LES VOITURES - version 1.1
+VRAIS LOGOS POUR LES VOITURES - version 1.2
 (English below)
 
 Remplace les logos fictifs des voitures du jeu par ceux des marques reelles
-(Vapid -> Ford, Declasse -> Chevrolet, Pfister -> Porsche, Pegassi -> Lamborghini...).
+(Vapid -> Ford, Declasse -> Chevrolet, Pfister -> Porsche, Pegassi -> Lamborghini, Albany -> Cadillac...).
 Les voitures de la circulation les portent aussi.
-Les 115 vehicules concernes affichent leur vrai nom (Lamborghini Aventador, Ford Mustang GT...),
+Les 149 vehicules concernes affichent leur vrai nom (Lamborghini Aventador, Ford Mustang GT...),
 dans les 13 langues du jeu.
 
 IL TE FAUT
 - le jeu en version Xbox 1.0.2.1, celle-la exactement ;
 - un lanceur qui charge les fichiers .dll du dossier "mods" (VIctory Suspect, VIctory, Vodka) ;
-- environ 2 Go libres sur le disque du dossier mods.
+- environ 3 Go libres sur le disque du dossier mods.
 
 INSTALLER
 1. Ferme le jeu et son lanceur.
 2. Dezippe tout le dossier quelque part (pas dans le dossier mods).
 3. Lance Installer.bat, donne le dossier du jeu (celui qui contient game_scarlett_master.exe)
    puis le dossier mods. La fabrication prend quelques minutes.
+
+METTRE A JOUR
+Fais pareil : l'installeur remplace l'ancienne version.
 
 ENLEVER
 Lance Desinstaller.bat : le dossier mods redevient comme avant.
@@ -27,28 +30,33 @@ BON A SAVOIR
 - Hors ligne uniquement : le chargeur coupe en memoire le controle de signature des archives.
 - Un autre mod carswap qui change les memes voitures peut entrer en conflit. L'installeur previent.
 - Windows peut afficher un avertissement, car le programme n'est pas signe.
-- Certains capots et certaines bennes de tuning gardent l'ancien logo.
+- Certaines toles accidentees reprennent l'ancien logo apres un choc.
+- Les camions, camping-cars et motos ne sont pas encore faits.
+- Quelques voitures gardent un ancien nom de modele quelque part.
 - Les dialogues, missions et descriptions gardent les noms d'origine.
 - Si rien n'apparait, regarde mods\carswap\carswap.log.
 
 ------------------------------------------------------------------------------------------------
 
-REAL CAR LOGOS - version 1.1
+REAL CAR LOGOS - version 1.2
 
 Replaces the game's made-up car badges with those of the real brands. Traffic cars wear them too.
-The 115 vehicles also show their real name (Lamborghini Aventador, Ford Mustang GT...), in all 13
+The 149 vehicles also show their real name (Lamborghini Aventador, Ford Mustang GT...), in all 13
 game languages.
 
 YOU NEED
 - the game, Xbox version 1.0.2.1 exactly;
 - a launcher that loads the .dll files of its "mods" folder (VIctory Suspect, VIctory, Vodka);
-- about 2 GB free on the drive of the mods folder.
+- about 3 GB free on the drive of the mods folder.
 
 INSTALL
 1. Close the game and its launcher.
 2. Unzip the whole folder somewhere (not in the mods folder).
 3. Run Installer.bat, give the game folder (the one with game_scarlett_master.exe), then the mods
    folder. Building takes a few minutes.
+
+UPDATE
+Do the same: the installer replaces the older version.
 
 REMOVE
 Run Desinstaller.bat: the mods folder goes back to what it was.
@@ -59,6 +67,8 @@ GOOD TO KNOW
 - Offline only: the loader turns the archive signature check off in memory.
 - Another carswap mod changing the same cars may conflict. The installer warns you.
 - Windows may show a warning, because the program is not signed.
-- Some tuning bonnets and pickup beds still have the old badge.
+- Some damaged panels go back to the old badge after a crash.
+- Trucks, motorhomes and motorbikes are not done yet.
+- A few cars still have an old model name somewhere.
 - Dialogue, mission texts and descriptions keep the original names.
 - If nothing shows, look at mods\carswap\carswap.log.

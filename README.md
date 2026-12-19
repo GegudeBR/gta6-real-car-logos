@@ -2,7 +2,7 @@
 
 ## ➡️ [Download the mod](https://github.com/robin00795/gta6-real-car-logos/releases/latest)
 
-Take `Vrais-Logos-Voitures-1.1.zip`. The green "Code" button only gives the source code, which does not install.
+Take `Vrais-Logos-Voitures-1.2.zip`. The green "Code" button only gives the source code, which does not install.
 
 Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
 Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
@@ -13,8 +13,8 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 ## What it does
 
-- Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes and more. Traffic cars wear them too.
-- 115 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
+- Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes, Cadillac, Rolls-Royce and more. Traffic cars wear them too.
+- 149 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
 - No game file is modified: the changes are applied in memory.
 
 ## Screenshots
@@ -28,7 +28,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 - the game, Xbox version 1.0.2.1 exactly;
 - a launcher that loads the `.dll` files of its `mods` folder (VIctory Suspect, VIctory, Vodka);
-- about 2 GB free on the drive of the `mods` folder.
+- about 3 GB free on the drive of the `mods` folder.
 
 ## Install
 
@@ -39,11 +39,15 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 The installer builds the patches from your own copy of the game. It takes a few minutes.
 
+To update from an older version, do the same: the installer replaces it.
+
 To remove the mod, run `Desinstaller.bat`.
 
 ## Known limits
 
-- Some tuning bonnets and pickup beds still have the old badge.
+- Some damaged panels go back to the old badge after a crash.
+- Trucks, motorhomes and motorbikes are not done yet.
+- A few cars still have an old model name somewhere.
 - Dialogue, mission texts and descriptions keep the original names.
 - Another carswap mod that changes the same cars may conflict. The installer warns you.
 - The loader turns off the archive signature check in memory.
@@ -71,7 +75,7 @@ Names and logos belong to their owners.
 ## Version française
 
 Remplace les logos fictifs des voitures par ceux des vraies marques, y compris dans la circulation.
-115 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
+149 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
 
 1. Télécharge le zip dans la [page Releases](https://github.com/robin00795/gta6-real-car-logos/releases/latest) (pas le bouton vert « Code »).
 2. Ferme le jeu et son lanceur.

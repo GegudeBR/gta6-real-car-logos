@@ -1,6 +1,12 @@
 # Vehicles
 
-115 vehicles show their real name. The second column is the model id in the game files.
+149 vehicles show their real name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2.
+
+## AMC
+
+| Real name | Game model |
+|---|---|
+| '72 Javelin **New** | `deviant` |
 
 ## Audi
 
@@ -9,6 +15,12 @@
 | RS 7 | `animus` |
 | RS 7 Coupe | `drafter` |
 | S4 | `tailgater2` |
+
+## Bentley
+
+| Real name | Game model |
+|---|---|
+| Continental GT **New** | `paragon` |
 
 ## BMW
 
@@ -25,6 +37,26 @@
 | Real name | Game model |
 |---|---|
 | Divo | `thrax` |
+
+## Buick
+
+| Real name | Game model |
+|---|---|
+| '65 Riviera **New** | `buccaneer` |
+| '90 Reatta **New** | `lasso` |
+| '92 Skylark **New** | `grouse` |
+| Regal **New** | `willard` |
+
+## Cadillac
+
+| Real name | Game model |
+|---|---|
+| '59 DeVille **New** | `devanity` |
+| '77 Eldorado **New** | `manana` |
+| '85 Fleetwood **New** | `emperor` |
+| CTS-V **New** | `vstr` |
+| Escalade **New** | `cavalcade3` |
+| Seville **New** | `primo` |
 
 ## Chevrolet
 
@@ -54,6 +86,13 @@
 | Spark | `akane` |
 | Suburban | `granger` |
 | Suburban LTZ | `granger3600lx` |
+
+## Chrysler
+
+| Real name | Game model |
+|---|---|
+| '85 Town & Country **New** | `woodland` |
+| 300C **New** | `pmp700` |
 
 ## Dodge
 
@@ -125,6 +164,31 @@
 | Accord Sport | `chavosxs` |
 | Civic Type R | `sugoi` |
 
+## Hummer
+
+| Real name | Game model |
+|---|---|
+| '92 H1 **New** | `patriot3` |
+
+## Infiniti
+
+| Real name | Game model |
+|---|---|
+| G35 **New** | `fr36` |
+
+## Italdesign
+
+| Real name | Game model |
+|---|---|
+| Zerouno **New** | `zorrusso` |
+
+## Jeep
+
+| Real name | Game model |
+|---|---|
+| Gladiator **New** | `kamacho` |
+| Wrangler **New** | `mesa` |
+
 ## Lamborghini
 
 | Real name | Game model |
@@ -141,11 +205,20 @@
 | Range Rover | `baller8` |
 | Range Rover Sport | `baller2` |
 
+## Lexus
+
+| Real name | Game model |
+|---|---|
+| IS 300 **New** | `sultan` |
+| RC F **New** | `vectre` |
+
 ## Lincoln
 
 | Real name | Game model |
 |---|---|
 | '65 Continental | `chino` |
+| '93 Mark VIII **New** | `arcturus` |
+| Navigator **New** | `landstalker2` |
 
 ## McLaren
 
@@ -168,12 +241,39 @@
 | GLS | `xls` |
 | Sprinter | `spritz` |
 
+## Mercury
+
+| Real name | Game model |
+|---|---|
+| '50 Eight **New** | `hermes` |
+| '61 Comet **New** | `sungrazer` |
+| '67 Cougar **New** | `transgressor` |
+
+## Mitsubishi
+
+| Real name | Game model |
+|---|---|
+| '97 Eclipse GSX **New** | `penumbraff` |
+| Eclipse **New** | `penumbra` |
+
 ## Nissan
 
 | Real name | Game model |
 |---|---|
 | '90 Skyline GT-R | `elegy` |
 | '95 Patrol | `hellion` |
+
+## Oldsmobile
+
+| Real name | Game model |
+|---|---|
+| '68 Cutlass 442 **New** | `stallion` |
+
+## Pininfarina
+
+| Real name | Game model |
+|---|---|
+| Battista **New** | `furia` |
 
 ## Pontiac
 
@@ -191,6 +291,13 @@
 | 911 | `comet7` |
 | Cayenne | `astron` |
 | Taycan | `neon` |
+
+## Rolls-Royce
+
+| Real name | Game model |
+|---|---|
+| Cullinan **New** | `jubilee` |
+| Dawn **New** | `windsor2` |
 
 ## Shelby
 
@@ -216,3 +323,10 @@
 | RAV4 | `allander` |
 | Sienna | `vivanite` |
 | Tundra | `contender` |
+
+## Volkswagen
+
+| Real name | Game model |
+|---|---|
+| '73 Baja Bug **New** | `bfinjection4` |
+| Jetta **New** | `greta` |

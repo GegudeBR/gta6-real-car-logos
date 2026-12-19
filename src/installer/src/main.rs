@@ -328,7 +328,7 @@ fn build_all(game: &Path, pack: &Pack, to: &Path) -> Result<()> {
         }
         let c = carpatch(&exe, &archive, &a, items)?;
         ensure!(sha(&c) == text(p, "sha")?, "{out} : resultat inattendu / unexpected result");
-        std::fs::write(to.join(out), &c).with_context(|| format!("{out} : ecriture impossible (il faut 2 Go libres) / cannot write (2 GB free needed)"))?;
+        std::fs::write(to.join(out), &c).with_context(|| format!("{out} : ecriture impossible (il faut 3 Go libres) / cannot write (3 GB free needed)"))?;
     }
     Ok(())
 }
@@ -443,7 +443,7 @@ fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()>
         println!("\nATTENTION : d'autres patchs carswap sont deja la : {}\nS'ils touchent les memes voitures, une partie des logos ou de ces mods ne marchera pas.\nWARNING: other carswap patches are already there; those changing the same cars will conflict.", others.join(", "));
         ensure!(sure || yes("Continuer ? / Continue? (o/n, y/n)")?, "annule / cancelled");
     }
-    println!("\nFabrication a partir de ton jeu, quelques minutes (2 Go libres necessaires) /\nBuilding from your game, a few minutes (2 GB free needed)...");
+    println!("\nFabrication a partir de ton jeu, quelques minutes (3 Go libres necessaires) /\nBuilding from your game, a few minutes (3 GB free needed)...");
     let temp = car.join(TEMP);
     std::fs::create_dir_all(&temp)?;
     let r = build_all(&game, &pack, &temp).and_then(|_| {
@@ -512,7 +512,7 @@ fn run(args: Vec<String>) -> Result<()> {
 }
 
 fn main() {
-    println!("Vrais logos pour les voitures / Real car logos - 1.1\n");
+    println!("Vrais logos pour les voitures / Real car logos - 1.2\n");
     if let Err(e) = run(std::env::args().skip(1).collect()) {
         println!("\nERREUR / ERROR: {e:#}");
         std::process::exit(1);
