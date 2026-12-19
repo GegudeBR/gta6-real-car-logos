@@ -1,0 +1,19 @@
+[package]
+name = "logos-installeur"
+version = "1.1.0"
+edition = "2021"
+
+[dependencies]
+vicerpf-core = { path = "../vicerpf-core" }
+anyhow = "1"
+serde_json = "1"
+flate2 = "1"
+sha2 = "0.10.9"
+
+[profile.release]
+opt-level = 3
+strip = true
+
+[features]
+# tests only, on a copy: does not look for a running launcher
+essai = []

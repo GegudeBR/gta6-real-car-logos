@@ -1,0 +1,68 @@
+# Real Car Logos for GTA VI
+
+Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
+Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
+
+*[Version française plus bas](#version-française)*
+
+## What it does
+
+- Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes and more. Traffic cars wear them too.
+- 115 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
+- No game file is modified: the changes are applied in memory.
+
+## You need
+
+- the game, Xbox version 1.0.2.1 exactly;
+- a launcher that loads the `.dll` files of its `mods` folder (VIctory Suspect, VIctory, Vodka);
+- about 2 GB free on the drive of the `mods` folder.
+
+## Install
+
+1. Download the zip from the **Releases** page (not the green "Code" button, which only gives the sources).
+2. Close the game and its launcher.
+3. Unzip the folder somewhere, but not in the `mods` folder.
+4. Run `Installer.bat`. Give the game folder (the one with `game_scarlett_master.exe`), then the `mods` folder.
+
+The installer builds the patches from your own copy of the game. It takes a few minutes.
+
+To remove the mod, run `Desinstaller.bat`.
+
+## Known limits
+
+- Some tuning bonnets and pickup beds still have the old badge.
+- Dialogue, mission texts and descriptions keep the original names.
+- Another carswap mod that changes the same cars may conflict. The installer warns you.
+- The loader turns off the archive signature check in memory.
+- Windows may show a warning, because the program is not signed.
+- If nothing shows in the game, look at `mods\carswap\carswap.log`.
+
+## What is in this repository
+
+| Folder | Content |
+|---|---|
+| `src/loader` | `carswap.dll`, which gives the game the changed parts in memory |
+| `src/installer` | the installer and uninstaller (Rust) |
+| `src/vicerpf-core` | archive reading, modified from [vicerpf](https://github.com/0x000NULL/vicerpf) (MIT) |
+| `paquet` | the texts and scripts shipped in the zip |
+
+Run `build.cmd` in `src/loader` or `src/installer` to build them. The badge data (`logos.pak`) is only in the release zip.
+
+## Credits
+
+See [CREDITS.txt](paquet/CREDITS.txt). Free fan-made mod, not affiliated with Rockstar Games, Take-Two or the brands shown.
+Names and logos belong to their owners.
+
+---
+
+## Version française
+
+Remplace les logos fictifs des voitures par ceux des vraies marques, y compris dans la circulation.
+115 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
+
+1. Télécharge le zip dans la page **Releases** (pas le bouton vert « Code »).
+2. Ferme le jeu et son lanceur.
+3. Dézippe le dossier ailleurs que dans `mods`.
+4. Lance `Installer.bat`, puis donne le dossier du jeu et le dossier `mods`.
+
+Pour enlever le mod : `Desinstaller.bat`. Les détails sont dans [LISEZMOI.txt](paquet/LISEZMOI.txt).
