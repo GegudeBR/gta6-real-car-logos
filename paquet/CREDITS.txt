@@ -13,6 +13,9 @@ Logos
   Dodge Challenger (tk0wnz), Mercedes-AMG GT63S (Rmod), ainsi que des mods
   Honda Civic Type R FK8 (Vsoreny), Audi RS7 (SaleeN) et Range Rover Velar (gt@Cool + EVC).
 
+Compatibilite avec Bandaid et LMB / Bandaid and LMB support: idee et premiere version envoyees par un joueur /
+idea and first version sent by a player.
+
 Lecture des archives / archive reading: vicerpf (https://github.com/0x000NULL/vicerpf), modifie / modified
 
 MIT License

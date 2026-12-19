@@ -13,8 +13,8 @@
 | Real name | Game model |
 |---|---|
 | RS 7 | `animus` |
-| RS 7 Coupe | `drafter` |
 | S4 | `tailgater2` |
+| S5 Coupe | `drafter` |
 
 ## Bentley
 
@@ -28,7 +28,6 @@
 |---|---|
 | '85 3 Series | `sentinelclassic2` |
 | M2 | `cypher` |
-| M5 Competition | `jugular` |
 | M6 | `zion2` |
 | X5 | `reblagts` |
 
@@ -181,6 +180,12 @@
 | Real name | Game model |
 |---|---|
 | Zerouno **New** | `zorrusso` |
+
+## Jaguar
+
+| Real name | Game model |
+|---|---|
+| XE SV Project 8 | `jugular` |
 
 ## Jeep
 

@@ -2,18 +2,19 @@
 
 ## ➡️ [Download the mod](https://github.com/robin00795/gta6-real-car-logos/releases/latest)
 
-Take `Vrais-Logos-Voitures-1.3.zip`. The green "Code" button only gives the source code, which does not install.
+Take `Vrais-Logos-Voitures-1.4.zip`. The green "Code" button only gives the source code, which does not install.
 
 Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
 Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
 
 *[Version française plus bas](#version-française)*
 
-![Corvette, Porsche 911 and BMW M5 in the game](docs/images/corvette-porsche.jpg)
+![Corvette and Porsche 911 in the game](docs/images/corvette-porsche.jpg)
 
 ## What it does
 
 - Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes, Cadillac, Rolls-Royce and more. Traffic cars wear them too.
+- Real badges on 148 steering wheels.
 - 149 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
 - No game file is modified: the changes are applied in memory.
 
@@ -22,12 +23,12 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 | | |
 |---|---|
 | ![Porsche 911, front badge](docs/images/porsche-911-front.jpg) | ![Ferrari and Porsche 911](docs/images/ferrari-porsche.jpg) |
-| ![BMW M5 Competition](docs/images/bmw-m5.jpg) | ![Lamborghini Aventador](docs/images/lamborghini-aventador.jpg) |
+| ![Lamborghini Aventador](docs/images/lamborghini-aventador.jpg) | |
 
 ## You need
 
 - the game, Xbox version 1.0.2.1 exactly;
-- a launcher that loads the `.dll` files of its `mods` folder (VIctory Suspect, VIctory, Vodka);
+- a launcher that loads the `.dll` files of its `mods` folder: VIctory Suspect, VIctory, Vodka, Larp, Bandaid or LMB (another launcher of this kind may work too);
 - about 3 GB free on the drive of the `mods` folder.
 
 ## Install
@@ -48,6 +49,7 @@ To remove the mod, run `Desinstaller.bat`.
 - Some damaged panels go back to the old badge after a crash.
 - Trucks, motorhomes and motorbikes are not done yet.
 - A few cars still have an old model name somewhere.
+- Seen from far away, a car may keep the old, very simplified text.
 - Dialogue, mission texts and descriptions keep the original names.
 - Another carswap mod that changes the same cars may conflict. The installer warns you.
 - The loader turns off the archive signature check in memory.

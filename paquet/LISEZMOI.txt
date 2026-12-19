@@ -1,4 +1,4 @@
-VRAIS LOGOS POUR LES VOITURES - version 1.3
+VRAIS LOGOS POUR LES VOITURES - version 1.4
 (English below)
 
 Remplace les logos fictifs des voitures du jeu par ceux des marques reelles
@@ -9,7 +9,8 @@ dans les 13 langues du jeu.
 
 IL TE FAUT
 - le jeu en version Xbox 1.0.2.1, celle-la exactement ;
-- un lanceur qui charge les fichiers .dll du dossier "mods" (VIctory Suspect, VIctory, Vodka) ;
+- un lanceur qui charge les fichiers .dll de son dossier "mods" : VIctory Suspect, VIctory, Vodka, Larp,
+  Bandaid, LMB. Un autre lanceur de ce genre peut marcher aussi ;
 - environ 3 Go libres sur le disque du dossier mods.
 
 INSTALLER
@@ -34,11 +35,12 @@ BON A SAVOIR
 - Les camions, camping-cars et motos ne sont pas encore faits.
 - Quelques voitures gardent un ancien nom de modele quelque part.
 - Les dialogues, missions et descriptions gardent les noms d'origine.
+- Vu de loin, une voiture peut garder l'ancien texte, tres simplifie.
 - Si rien n'apparait, regarde mods\carswap\carswap.log.
 
 ------------------------------------------------------------------------------------------------
 
-REAL CAR LOGOS - version 1.3
+REAL CAR LOGOS - version 1.4
 
 Replaces the game's made-up car badges with those of the real brands. Traffic cars wear them too.
 The 149 vehicles also show their real name (Lamborghini Aventador, Ford Mustang GT...), in all 13
@@ -46,7 +48,8 @@ game languages.
 
 YOU NEED
 - the game, Xbox version 1.0.2.1 exactly;
-- a launcher that loads the .dll files of its "mods" folder (VIctory Suspect, VIctory, Vodka);
+- a launcher that loads the .dll files of its "mods" folder: VIctory Suspect, VIctory, Vodka, Larp,
+  Bandaid, LMB. Another launcher of this kind may work too;
 - about 3 GB free on the drive of the mods folder.
 
 INSTALL
@@ -71,4 +74,5 @@ GOOD TO KNOW
 - Trucks, motorhomes and motorbikes are not done yet.
 - A few cars still have an old model name somewhere.
 - Dialogue, mission texts and descriptions keep the original names.
+- Seen from far away, a car may keep the old, very simplified text.
 - If nothing shows, look at mods\carswap\carswap.log.

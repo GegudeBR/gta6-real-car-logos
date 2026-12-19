@@ -184,7 +184,52 @@ fn nested_of(p: &Value) -> Vec<String> {
     p["nested"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
 }
 
-fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>) -> Result<Vec<u8>> {
+type Part = (u64, Vec<u8>, Vec<u8>, Vec<u64>); // where, original bytes, new bytes, reads it answers (none: all)
+
+/// A part written over its original answers every read; next to a part that grew over it, only its own.
+fn keep_apart(parts: &mut [Part]) {
+    let spans: Vec<(u64, u64, u64)> = parts.iter().map(|p| (p.0, p.1.len() as u64, p.2.len() as u64)).collect();
+    for i in 1..parts.len() {
+        let (o, old, _) = spans[i];
+        if parts[i].3.is_empty() && spans.iter().enumerate().any(|(j, q)| j != i && q.0 < o + old && o < q.0 + q.2) {
+            parts[i].3.push(o);
+        }
+    }
+    parts[1..].sort_by_key(|p| p.0);
+}
+
+/// Joins close parts into one (the loader takes 1024 in all), never across the start of another entry's data.
+fn join_close(a: &Archive, file: &FileSource, parts: Vec<Part>) -> Result<Vec<Part>> {
+    let mut starts: Vec<u64> = a.entries.iter().map(|e| a.base + e.offset).collect();
+    starts.sort_unstable();
+    let mut out: Vec<Part> = Vec::new();
+    let mut last = 0; // where the last part joined in out.last() began
+    for p in parts {
+        if out.len() > 1 {
+            let q = out.last_mut().unwrap();
+            let end = q.0 + q.1.len() as u64;
+            let stop = starts.get(starts.partition_point(|s| *s <= last)).copied().unwrap_or(u64::MAX).min(p.0);
+            let new_end = q.0 + q.2.len() as u64;
+            if p.0 >= end && p.0 - end < 300_000 && new_end <= stop && q.1.len() > 16 && p.1.len() > 16 {
+                q.1.extend(file.read_at(end, (p.0 - end) as usize)?);
+                q.2.extend(file.read_at(new_end, (p.0 - new_end) as usize)?);
+                if q.3.is_empty() {
+                    q.3.push(q.0);
+                }
+                last = p.0;
+                q.3.extend(if p.3.is_empty() { vec![p.0] } else { p.3 });
+                q.1.extend(p.1);
+                q.2.extend(p.2);
+                continue;
+            }
+        }
+        last = p.0;
+        out.push(p);
+    }
+    Ok(out)
+}
+
+fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool) -> Result<Vec<u8>> {
     let size = std::fs::metadata(archive)?.len();
     let changes = items
         .into_iter()
@@ -195,7 +240,7 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>) -> Result<
         .collect();
     let (toc, placed) = plan_in_place(exe, a, changes)?;
     let file = FileSource(archive.to_path_buf());
-    let mut parts: Vec<(u64, Vec<u8>, Vec<u8>, Vec<u64>)> = vec![(a.base, file.read_at(a.base, toc.len())?, toc, vec![])];
+    let mut parts: Vec<Part> = vec![(a.base, file.read_at(a.base, toc.len())?, toc, vec![])];
     for p in placed {
         let at = a.base + p.offset;
         match p.old_stored {
@@ -212,6 +257,14 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>) -> Result<
         let l = parts.last().unwrap();
         ensure!(l.0 + l.2.len() as u64 <= a.base + a.len && l.3.len() <= 4096, "a part does not fit its archive");
     }
+    keep_apart(&mut parts);
+    if join {
+        parts = join_close(a, &file, parts)?;
+    }
+    for w in parts[1..].windows(2) {
+        ensure!(w[0].0 + w[0].1.len() as u64 <= w[1].0, "two parts cover the same place");
+    }
+    ensure!(parts.iter().all(|p| p.3.len() <= 4096), "too many reads for one part");
     let mut f = Vec::new();
     f.extend_from_slice(b"CARPATCH");
     for v in [2u32, 1, parts.len() as u32, 0] {
@@ -259,10 +312,10 @@ fn make(game: &Path, out: &Path, plans: &[String]) -> Result<()> {
             blob.extend_from_slice(&z);
             items.push(Item { name: name.into(), bytes: new, virt: e["virt"].as_u64() });
         }
-        let c = carpatch(&exe, &archive, &a, items)?;
+        let c = carpatch(&exe, &archive, &a, items, plan["join"] == true)?;
         println!("{}: {} entries, {} -> {} bytes", text(&plan, "out")?, entries.len(), c.len(), blob.len() - at0);
         list.push(json!({"archive": plan["archive"], "nested": plan["nested"], "size": std::fs::metadata(&archive)?.len(),
-            "out": plan["out"], "bytes": c.len(), "sha": sha(&c), "entries": entries}));
+            "out": plan["out"], "join": plan["join"], "bytes": c.len(), "sha": sha(&c), "entries": entries}));
     }
     let head = serde_json::to_vec(&json!({ "patches": list }))?;
     let mut f = MAGIC.to_vec();
@@ -326,7 +379,7 @@ fn build_all(game: &Path, pack: &Pack, to: &Path) -> Result<()> {
             ensure!(sha(&new) == text(e, "new")?, "{name} : resultat inattendu / unexpected result");
             items.push(Item { name: name.into(), bytes: new, virt: e["virt"].as_u64() });
         }
-        let c = carpatch(&exe, &archive, &a, items)?;
+        let c = carpatch(&exe, &archive, &a, items, p["join"] == true)?;
         ensure!(sha(&c) == text(p, "sha")?, "{out} : resultat inattendu / unexpected result");
         std::fs::write(to.join(out), &c).with_context(|| format!("{out} : ecriture impossible (il faut 3 Go libres) / cannot write (3 GB free needed)"))?;
     }
@@ -512,7 +565,7 @@ fn run(args: Vec<String>) -> Result<()> {
 }
 
 fn main() {
-    println!("Vrais logos pour les voitures / Real car logos - 1.3\n");
+    println!("Vrais logos pour les voitures / Real car logos - {}\n", env!("CARGO_PKG_VERSION").trim_end_matches(".0"));
     if let Err(e) = run(std::env::args().skip(1).collect()) {
         println!("\nERREUR / ERROR: {e:#}");
         std::process::exit(1);

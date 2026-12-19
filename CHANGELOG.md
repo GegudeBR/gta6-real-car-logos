@@ -1,7 +1,14 @@
 # Changelog
 
-## 1.3
-- BMW M5 Competition (`jugular`): the BMW badge is now also on the two tuning bonnets. Cars with one of them had no front badge.
+## 1.4
+- Real badges on 148 steering wheels.
+- Jugular (`jugular`): now a Jaguar XE SV Project 8, as its shape suggests. It was a BMW M5 Competition.
+- Suburban (`granger`): the side and rear badges no longer say "Granger". Side, rear and engine badges redone on 37 models and parts.
+- Drafter (`drafter`) is now an Audi S5 Coupe, and the Audi S4 (`tailgater2`) has its S4 badge.
+- Badge and lettering sizes corrected on about 15 vehicles, so that the old badge no longer shows behind.
+- Mitsubishi Eclipse (`penumbra`): the engine cover logos no longer poke through the bonnet.
+- Loader: the game is recognised by its content and no longer by its file name, also when the launcher maps it before the mods. This adds Bandaid and LMB.
+- 1.3 was never released.
 
 ## 1.2
 - 34 more vehicles: Cadillac, Buick, Rolls-Royce, Bentley, Lincoln, Jeep, Hummer, Chrysler, AMC, Oldsmobile, Mercury, Lexus, Infiniti, Mitsubishi, Volkswagen, Pininfarina, Italdesign. 149 vehicles now show their real name.

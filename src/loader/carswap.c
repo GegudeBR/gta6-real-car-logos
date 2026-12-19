@@ -27,6 +27,8 @@
 #include <string.h>
 #include <windows.h>
 #include <winternl.h>
+#define PSAPI_VERSION 2 /* kernel32's own K32 functions */
+#include <psapi.h>
 
 #define MAX_PATCHES 64
 #ifndef MAX_PARTS
@@ -96,12 +98,16 @@ static int holds_original(HANDLE own, const Part *r) {
     return same;
 }
 
+static void find_game(void);
+
 /* Whether the patch may be used on this archive; decided once. */
 static int usable(HANDLE file, Patch *p) {
     if (p->state) return p->state == 1;
     EnterCriticalSection(&g_lock);
     if (!p->state) {
         const char *why = NULL;
+        /* the last moment: whatever the launcher, a game that reads its archives is in memory */
+        if ((p->flags & NEEDS_UNSIGNED) && !g_unsigned_ok) find_game();
         if ((p->flags & NEEDS_UNSIGNED) && !g_unsigned_ok) why = "the signature check is still on";
         HANDLE own = why ? INVALID_HANDLE_VALUE : ReOpenFile(file, GENERIC_READ, FILE_SHARE_READ, 0);
         if (!why && own == INVALID_HANDLE_VALUE) why = "the archive cannot be checked";
@@ -255,7 +261,20 @@ static const uint8_t k_check[] = {0x8A, 0x42, 0x08, 0xA8, 0x01, 0x0F, 0x94, 0xC2
 /* the same place once another mod has switched it off: WardrobeStudioArchives writes the same xor dl,dl; nop */
 static const uint8_t k_check_off[] = {0x8A, 0x42, 0x08, 0xA8, 0x01, 0x30, 0xD2, 0x90, 0xE9};
 
-static void signature_check_off(uint8_t *base) {
+static int can_read(const MEMORY_BASIC_INFORMATION *m) {
+    return m->State == MEM_COMMIT && !(m->Protect & PAGE_GUARD) &&
+           m->Protect & (PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY);
+}
+
+static int all_readable(const uint8_t *p, const uint8_t *end) {
+    MEMORY_BASIC_INFORMATION m;
+    for (; p < end; p = (const uint8_t *)m.BaseAddress + m.RegionSize)
+        if (!VirtualQuery(p, &m, sizeof m) || !can_read(&m)) return 0;
+    return 1;
+}
+
+/* `quiet`: this image may well not be the game, so finding nothing is not worth a line */
+static void signature_check_off(uint8_t *base, int quiet) {
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
     IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
     uint8_t *found = NULL, *found_off = NULL;
@@ -263,8 +282,7 @@ static void signature_check_off(uint8_t *base) {
     for (int i = 0; i < nt->FileHeader.NumberOfSections; i++) {
         if (!(s[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) || s[i].Misc.VirtualSize < sizeof k_check) continue;
         uint8_t *p = base + s[i].VirtualAddress, *end = p + s[i].Misc.VirtualSize - sizeof k_check + 1;
-        MEMORY_BASIC_INFORMATION mem;
-        if (!VirtualQuery(p, &mem, sizeof mem) || mem.State != MEM_COMMIT) continue;
+        if (!all_readable(p, end + sizeof k_check - 1)) continue;
         while (p < end && (p = memchr(p, k_check[0], (size_t)(end - p)))) {
             if (memcmp(p, k_check, sizeof k_check) == 0) found = p, matches++;
             else if (memcmp(p, k_check_off, sizeof k_check_off) == 0) found_off = p, matches_off++;
@@ -277,7 +295,7 @@ static void signature_check_off(uint8_t *base) {
         return;
     }
     if (matches != 1) {
-        say("signature check: found %d times in the game, left alone", matches);
+        if (!quiet || matches) say("signature check: found %d times in the game, left alone", matches);
         return;
     }
     static const uint8_t no[3] = {0x30, 0xD2, 0x90}; /* xor dl,dl; nop: "no" */
@@ -564,16 +582,49 @@ typedef struct {
     ULONG size;
 } DllLoaded;
 
+static volatile LONG g_game_found;
+
+/* Turns the check off if the image at `base` is the game, told by the check itself: launchers give it other names, or none. */
+static void try_game(uint8_t *base, int quiet) {
+    MEMORY_BASIC_INFORMATION m;
+    if (g_game_found || !VirtualQuery(base, &m, sizeof m) || !can_read(&m) || m.BaseAddress != base) return;
+    IMAGE_DOS_HEADER *dos = (IMAGE_DOS_HEADER *)base;
+    if (m.RegionSize < 0x1000 || dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew <= 0 ||
+        dos->e_lfanew + sizeof(IMAGE_NT_HEADERS) > m.RegionSize) return;
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR_MAGIC ||
+        nt->OptionalHeader.SizeOfImage < (64u << 20)) return;
+    IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
+    if ((uint8_t *)(s + nt->FileHeader.NumberOfSections) > base + m.RegionSize) return;
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++)
+        if ((uint64_t)s[i].VirtualAddress + s[i].Misc.VirtualSize > nt->OptionalHeader.SizeOfImage) return;
+    /* Windows' own files and the graphics driver's are never the game. Not GetModuleFileName: it may wait for a library
+     * being loaded, whose notice waits for our lock */
+    wchar_t file[MAX_PATH] = L"", *dir = file;
+    if (m.Type == MEM_IMAGE && GetMappedFileNameW(GetCurrentProcess(), base, file, MAX_PATH)) {
+        for (int k = 0; dir && k < 3; k++) dir = wcschr(dir + (k > 0), L'\\'); /* \Device\HarddiskVolume3\Windows */
+        if (dir && !_wcsnicmp(dir, L"\\Windows\\", 9)) return;
+    }
+    signature_check_off(base, quiet);
+    if (!g_unsigned_ok || InterlockedExchange(&g_game_found, 1)) return;
+    start_watch(base);
+}
+
+/* Looks for a game that is in memory already: Bandaid and LMB map it before they load the mods, and it may not be a
+ * library Windows knows of. (Idea and first version: sent by a player.) */
+static void find_game(void) {
+    MEMORY_BASIC_INFORMATION m;
+    for (uint8_t *p = NULL; !g_game_found && VirtualQuery(p, &m, sizeof m) == sizeof m; p = (uint8_t *)m.BaseAddress + m.RegionSize)
+        if (m.State == MEM_COMMIT && m.AllocationBase == m.BaseAddress) try_game((uint8_t *)m.BaseAddress, 1);
+}
+
+/* Larp (Vodka) and Bogdy (VIctory) map the game after the mods, as a library */
 static VOID CALLBACK on_dll(ULONG reason, const DllLoaded *d, PVOID ctx) {
-    static volatile LONG done;
     (void)ctx;
-    if (reason != 1 || done || !d->base_name || !d->base_name->Buffer) return;
-    /* the game, as Larp (Vodka) or Bogdy (VIctory) maps it */
-    if (d->base_name->Length < 22 || d->size < (64u << 20)) return;
-    if (_wcsnicmp(d->base_name->Buffer, L"larp-image-", 11) != 0 && _wcsnicmp(d->base_name->Buffer, L"bogdy-image-", 12) != 0) return;
-    if (InterlockedExchange(&done, 1)) return;
-    signature_check_off(d->base);
-    start_watch(d->base);
+    if (reason != 1 || g_game_found || d->size < (64u << 20)) return;
+    int named = d->base_name && d->base_name->Buffer && d->base_name->Length >= 24 &&
+                (!_wcsnicmp(d->base_name->Buffer, L"larp-image-", 11) || !_wcsnicmp(d->base_name->Buffer, L"bogdy-image-", 12));
+    try_game(d->base, !named);
 }
 
 /* ---- startup ---- */
@@ -636,14 +687,27 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     uint32_t flags = 0;
     for (int i = 0; i < g_patch_count; i++) flags |= g_patches[i].flags;
     if (flags & NEEDS_UNSIGNED) {
+        find_game();
         typedef LONG(NTAPI * Register)(ULONG, VOID(CALLBACK *)(ULONG, const DllLoaded *, PVOID), PVOID, PVOID *);
         Register reg = (Register)(void *)GetProcAddress(ntdll, "LdrRegisterDllNotification");
         PVOID cookie;
-        if (!reg || reg(0, on_dll, NULL, &cookie) != 0) say("the game's loading cannot be followed");
+        if (!g_game_found && (!reg || reg(0, on_dll, NULL, &cookie) != 0)) say("the game's loading cannot be followed");
     }
     g_read = (ReadFn)(void *)GetProcAddress(ntdll, "NtReadFile");
     if (!g_read) return TRUE;
     int streamed = watch_reads(GetModuleHandleW(NULL)), tables = watch_reads(GetModuleHandleW(L"kernelbase.dll"));
+    if (!streamed) { /* a launcher that keeps its reading in a library of its own */
+        HMODULE all[512];
+        DWORD size = 0;
+        wchar_t file[MAX_PATH], windows[MAX_PATH];
+        UINT w = GetWindowsDirectoryW(windows, MAX_PATH);
+        if (w && w < MAX_PATH && EnumProcessModules(GetCurrentProcess(), all, sizeof all, &size))
+            for (DWORD i = 0; i < size / sizeof *all && i < 512; i++)
+                if (all[i] != self && GetModuleFileNameW(all[i], file, MAX_PATH) && _wcsnicmp(file, windows, w) && watch_reads(all[i])) {
+                    streamed++;
+                    say("reads followed in %ls", file);
+                }
+    }
     /* should the graphics card stop, Larp then writes in logs\play.log the command it stopped at; nothing else changes */
     SetEnvironmentVariableW(L"LARP_D3D12_DRED", L"1");
     say("ready (streamed reads: %s, table reads: %s)", streamed ? "yes" : "NO", tables ? "yes" : "NO");
