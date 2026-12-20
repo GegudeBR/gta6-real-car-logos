@@ -2,7 +2,7 @@
 
 ## ➡️ [Download the mod](https://github.com/robin00795/gta6-real-car-logos/releases/latest)
 
-Take `Vrais-Logos-Voitures-1.5.zip`. The green "Code" button only gives the source code, which does not install.
+Take `Vrais-Logos-Voitures-1.6.zip`. The green "Code" button only gives the source code, which does not install.
 
 Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
 Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
@@ -14,7 +14,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 ## What it does
 
 - Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes, Cadillac, Rolls-Royce and more. Traffic cars wear them too.
-- Real badges on 148 steering wheels.
+- Real badges on 148 steering wheels, and real names or logos on wheels, brake calipers, seats and moulded texts.
 - 149 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
 - No game file is modified: the changes are applied in memory.
 
@@ -47,7 +47,7 @@ To remove the mod, run `Desinstaller.bat`.
 ## Known limits
 
 - Some damaged panels go back to the old badge after a crash.
-- Trucks, motorhomes and motorbikes are not done yet.
+- Apart from the three Peterbilt trucks, trucks, motorhomes and motorbikes are not done yet.
 - A few cars still have an old model name somewhere.
 - Seen from far away, a car may keep the old, very simplified text.
 - Dialogue, mission texts and descriptions keep the original names.

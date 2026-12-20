@@ -30,9 +30,9 @@
 #define PSAPI_VERSION 2 /* kernel32's own K32 functions */
 #include <psapi.h>
 
-#define MAX_PATCHES 64
+#define MAX_PATCHES 128
 #ifndef MAX_PARTS
-#define MAX_PARTS 1024
+#define MAX_PARTS 8192
 #endif
 #define NEEDS_UNSIGNED 1u
 
@@ -179,6 +179,20 @@ static NTSTATUS NTAPI read_hook(HANDLE file, HANDLE event, PIO_APC_ROUTINE apc, 
 
 /* ---- the patch files ---- */
 
+/* Room for a patch, far from everything else. The contents stay in memory for the whole session, gigabytes of them with many
+ * patches, and malloc may put them right where the game is loaded next. Launchers need free pages within 2 GB of the game for
+ * their hooks: without them Suspect gives up its fast graphics heap (5 frames a second). Windows puts nothing here by itself. */
+static uint8_t *far_room(uint64_t size) {
+    static uint64_t next = 0x400000000000ull; /* 64 TB */
+    uint64_t whole = (size + 0xFFFF) & ~0xFFFFull;
+    for (int i = 0; i < 64; i++) {
+        uint8_t *d = VirtualAlloc((void *)next, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        next += d ? whole : 1ull << 32;
+        if (d) return d;
+    }
+    return VirtualAlloc(NULL, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+}
+
 /* Layout (little endian): "CARPATCH", u32 version 2, u32 flags, u32 parts, u32 0, u64 archive size; per
  * part: u64 offset, u64 old length, u64 new length, u32 starts, u32 0, the starts (u64 each), the
  * original bytes, the new bytes. The contents stay in memory: the parts point into them. */
@@ -193,7 +207,7 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
     if (_fseeki64(f, 0, SEEK_END) == 0) {
         size = (uint64_t)_ftelli64(f);
         rewind(f);
-        if (size >= 32 && size < (1ull << 31)) d = malloc(size);
+        if (size >= 32 && size < (1ull << 31)) d = far_room(size);
     }
     int ok = d && fread(d, 1, size, f) == size;
     fclose(f);
@@ -229,14 +243,14 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
             Part *o = &g_parts[k];
             if (o->patch->archive_size == archive && r->offset < o->offset + o->old_length && o->offset < r->offset + r->old_length) {
                 say("%ls: replaces the same data as %ls, ignored", name, o->patch->name);
-                free(d);
+                if (d) VirtualFree(d, 0, MEM_RELEASE);
                 return;
             }
         }
     }
     if (!ok || at != size) {
         say("%ls: not a valid .carpatch file, ignored", name);
-        free(d);
+        if (d) VirtualFree(d, 0, MEM_RELEASE);
         return;
     }
     _snwprintf(p->name, 63, L"%ls", name);

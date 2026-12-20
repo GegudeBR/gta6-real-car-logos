@@ -1,6 +1,6 @@
 # Vehicles
 
-149 vehicles show their real name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2.
+149 vehicles show their real name. Three Peterbilt trucks (`phantom3`, `rubble`, `mb210`) have the real badges but keep their game name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2.
 
 ## AMC
 

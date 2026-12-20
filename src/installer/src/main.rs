@@ -286,6 +286,53 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool
     Ok(f)
 }
 
+// ---- pictures: replaced where they stand, same length ----
+
+/// The places (where, length) and, one after the other, the new bytes mixed with the game's own (xor).
+fn raw_carpatch(archive: &Path, places: &[(u64, usize)], mixed: &[u8]) -> Result<Vec<u8>> {
+    let size = std::fs::metadata(archive)?.len();
+    let file = FileSource(archive.to_path_buf());
+    let mut f = b"CARPATCH".to_vec();
+    for v in [2u32, 0, places.len() as u32, 0] {
+        f.extend_from_slice(&v.to_le_bytes());
+    }
+    f.extend_from_slice(&size.to_le_bytes());
+    let (mut used, mut end) = (0usize, 0u64);
+    for &(at, len) in places {
+        ensure!(len > 0 && at >= end && at.checked_add(len as u64).is_some_and(|e| e <= size), "bad place");
+        end = at + len as u64;
+        let old = file.read_at(at, len)?;
+        let m = used.checked_add(len).and_then(|e| mixed.get(used..e)).context("pictures cut short")?;
+        used += len;
+        for v in [at, len as u64, len as u64, 0] {
+            f.extend_from_slice(&v.to_le_bytes());
+        }
+        f.extend_from_slice(&old);
+        f.extend(old.iter().zip(m).map(|(a, b)| a ^ b));
+    }
+    ensure!(used == mixed.len(), "pictures too long");
+    Ok(f)
+}
+
+/// Reads such a patch back: its places and mixed bytes.
+fn raw_parts(b: &[u8]) -> Result<(Vec<(u64, usize)>, Vec<u8>)> {
+    ensure!(b.len() > 32 && &b[..8] == b"CARPATCH" && b[12..16] == [0; 4], "not a patch of pictures");
+    let n = u32::from_le_bytes(b[16..20].try_into()?);
+    let (mut at, mut places, mut mixed) = (32, Vec::new(), Vec::new());
+    for _ in 0..n {
+        let h = b.get(at..at + 32).context("patch cut short")?;
+        let v = |i: usize| u64::from_le_bytes(h[i * 8..i * 8 + 8].try_into().unwrap());
+        ensure!(v(1) == v(2) && v(3) == 0, "not replaced where it stands");
+        let len = v(1) as usize;
+        let d = b.get(at + 32..at + 32 + 2 * len).context("patch cut short")?;
+        mixed.extend(d[..len].iter().zip(&d[len..]).map(|(a, b)| a ^ b));
+        places.push((v(0), len));
+        at += 32 + 2 * len;
+    }
+    ensure!(at == b.len(), "patch too long");
+    Ok((places, mixed))
+}
+
 // ---- author ----
 
 fn make(game: &Path, out: &Path, plans: &[String]) -> Result<()> {
@@ -296,6 +343,19 @@ fn make(game: &Path, out: &Path, plans: &[String]) -> Result<()> {
         let dir = pp.parent().unwrap_or(Path::new("."));
         let plan: Value = serde_json::from_slice(&std::fs::read(pp)?)?;
         let archive = game.join(text(&plan, "archive")?);
+        if let Some(r) = plan["raw"].as_str() {
+            let c = std::fs::read(dir.join(r))?;
+            let (places, mixed) = raw_parts(&c)?;
+            ensure!(raw_carpatch(&archive, &places, &mixed)? == c, "{r}: the differences do not give the patch back");
+            let mut z = ZlibEncoder::new(Vec::new(), Compression::best());
+            z.write_all(&mixed)?;
+            let z = z.finish()?;
+            println!("{}: {} places, {} -> {} bytes", text(&plan, "out")?, places.len(), c.len(), z.len());
+            list.push(json!({"archive": plan["archive"], "size": std::fs::metadata(&archive)?.len(), "out": plan["out"], "bytes": c.len(), "sha": sha(&c),
+                "places": places, "entries": [{"at": blob.len(), "len": z.len()}]}));
+            blob.extend_from_slice(&z);
+            continue;
+        }
         let a = descend(&exe, Archive::open(&exe, &archive)?, &nested_of(&plan))?;
         let (mut entries, mut items, at0) = (Vec::new(), Vec::new(), blob.len());
         for e in plan["entries"].as_array().context("no entries")? {
@@ -347,6 +407,13 @@ fn patches(p: &Pack) -> Result<&Vec<Value>> {
 
 const VERSION: &str = "ce n'est pas la version du jeu prevue (Xbox 1.0.2.1) / not the supported game version";
 
+const NO_ROOM: &str = "ecriture impossible (il faut 3 Go libres) / cannot write (3 GB free needed)";
+
+fn packed<'a>(pack: &'a Pack, e: &Value) -> Result<&'a [u8]> {
+    let at = pack.blob + e["at"].as_u64().context("at")? as usize;
+    pack.data.get(at..at + e["len"].as_u64().context("len")? as usize).context("logos.pak : fichier abime / damaged file")
+}
+
 fn check_game(game: &Path, pack: &Pack) -> Result<()> {
     ensure!(game.join("game_scarlett_master.exe").is_file(), "{} : pas le dossier du jeu (game_scarlett_master.exe absent) / not the game folder", game.display());
     for p in patches(pack)? {
@@ -365,23 +432,30 @@ fn build_all(game: &Path, pack: &Pack, to: &Path) -> Result<()> {
         ensure!(Path::new(out).components().count() == 1 && out.ends_with(".carpatch"), "logos.pak : nom refuse / bad name");
         println!("  [{}/{}] {out}", k + 1, list.len());
         let archive = game.join(text(p, "archive")?);
+        if !p["places"].is_null() {
+            let places: Vec<(u64, usize)> = serde_json::from_value(p["places"].clone())?;
+            let mut d = Vec::new();
+            ZlibDecoder::new(packed(pack, &p["entries"][0])?).read_to_end(&mut d)?;
+            let c = raw_carpatch(&archive, &places, &d)?;
+            ensure!(sha(&c) == text(p, "sha")?, "{out} : {VERSION}");
+            std::fs::write(to.join(out), &c).with_context(|| format!("{out} : {NO_ROOM}"))?;
+            continue;
+        }
         let a = descend(&exe, Archive::open(&exe, &archive)?, &nested_of(p))?;
         let mut items = Vec::new();
         for e in p["entries"].as_array().context("no entries")? {
             let name = text(e, "name")?;
             let old = a.read(&exe, find(&exe, &a, name)?)?;
             ensure!(sha(&old) == text(e, "old")?, "{name} : {VERSION}");
-            let at = pack.blob + e["at"].as_u64().context("at")? as usize;
-            let z = pack.data.get(at..at + e["len"].as_u64().context("len")? as usize).context("logos.pak : fichier abime / damaged file")?;
             let mut d = Vec::new();
-            ZlibDecoder::new(z).read_to_end(&mut d)?;
+            ZlibDecoder::new(packed(pack, e)?).read_to_end(&mut d)?;
             let new = patch(&old, &d)?;
             ensure!(sha(&new) == text(e, "new")?, "{name} : resultat inattendu / unexpected result");
             items.push(Item { name: name.into(), bytes: new, virt: e["virt"].as_u64() });
         }
         let c = carpatch(&exe, &archive, &a, items, p["join"] == true)?;
         ensure!(sha(&c) == text(p, "sha")?, "{out} : resultat inattendu / unexpected result");
-        std::fs::write(to.join(out), &c).with_context(|| format!("{out} : ecriture impossible (il faut 3 Go libres) / cannot write (3 GB free needed)"))?;
+        std::fs::write(to.join(out), &c).with_context(|| format!("{out} : {NO_ROOM}"))?;
     }
     Ok(())
 }

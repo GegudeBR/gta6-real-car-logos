@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6
+- Wheels, brake calipers, seats, engine covers and moulded texts now carry the real brands. 538 game images redrawn.
+- Dodge Ram (`bison`, `bison4`, `bison900` and their beds) and Charger (`buffalo`): ram's head shield.
+- Peterbilt trucks (`phantom3`, `rubble`, `mb210`): red Peterbilt oval, also on damaged panels.
+- Mustang GT (`dominator`): new outlined GT badge on the fenders, gas cap badge on the boot.
+- Steering wheels: no more old badge under the new one on `coquette2`, `stanier55`, `dominatorclassic`, `dominatorbuggy` and `blista2`.
+- '55 Fairlane: the FORD letters no longer touch the "Fairlane" script on the boot.
+- F12berlinetta: smaller horse in the grille.
+- Loader: patches no longer crowd the memory next to the game, which could drop Suspect to 5 frames a second. More room for patches.
+
 ## 1.5
 - Badges on doors, bonnets and boots are now fixed to the panel. On the Durango SRT 392 (`gresleyxt`), the door badge flew off when the door opened. The same mistake is corrected on 149 vehicles.
 - Badges no longer take the colour of the livery, which could hide them. 137 vehicles corrected.

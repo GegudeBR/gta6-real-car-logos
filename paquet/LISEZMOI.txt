@@ -1,4 +1,4 @@
-VRAIS LOGOS POUR LES VOITURES - version 1.5
+VRAIS LOGOS POUR LES VOITURES - version 1.6
 (English below)
 
 Remplace les logos fictifs des voitures du jeu par ceux des marques reelles
@@ -32,7 +32,7 @@ BON A SAVOIR
 - Un autre mod carswap qui change les memes voitures peut entrer en conflit. L'installeur previent.
 - Windows peut afficher un avertissement, car le programme n'est pas signe.
 - Certaines toles accidentees reprennent l'ancien logo apres un choc.
-- Les camions, camping-cars et motos ne sont pas encore faits.
+- A part les trois camions Peterbilt, les camions, camping-cars et motos ne sont pas encore faits.
 - Quelques voitures gardent un ancien nom de modele quelque part.
 - Les dialogues, missions et descriptions gardent les noms d'origine.
 - Vu de loin, une voiture peut garder l'ancien texte, tres simplifie.
@@ -40,7 +40,7 @@ BON A SAVOIR
 
 ------------------------------------------------------------------------------------------------
 
-REAL CAR LOGOS - version 1.5
+REAL CAR LOGOS - version 1.6
 
 Replaces the game's made-up car badges with those of the real brands. Traffic cars wear them too.
 The 149 vehicles also show their real name (Lamborghini Aventador, Ford Mustang GT...), in all 13
@@ -71,7 +71,7 @@ GOOD TO KNOW
 - Another carswap mod changing the same cars may conflict. The installer warns you.
 - Windows may show a warning, because the program is not signed.
 - Some damaged panels go back to the old badge after a crash.
-- Trucks, motorhomes and motorbikes are not done yet.
+- Apart from the three Peterbilt trucks, trucks, motorhomes and motorbikes are not done yet.
 - A few cars still have an old model name somewhere.
 - Dialogue, mission texts and descriptions keep the original names.
 - Seen from far away, a car may keep the old, very simplified text.
