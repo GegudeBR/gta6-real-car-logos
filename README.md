@@ -15,7 +15,8 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 - Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes, Cadillac, Rolls-Royce and more. Traffic cars wear them too.
 - Real badges on 148 steering wheels, and real names or logos on wheels, brake calipers, seats and moulded texts.
-- 149 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
+- Motorbikes and quads too: Ducati, BMW, Honda, Yamaha, KTM, Suzuki, Harley-Davidson, Vespa and Can-Am, on every livery.
+- 168 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
 - No game file is modified: the changes are applied in memory.
 
 ## Screenshots
@@ -47,7 +48,8 @@ To remove the mod, run `Desinstaller.bat`.
 ## Known limits
 
 - Some damaged panels go back to the old badge after a crash.
-- Apart from the three Peterbilt trucks, trucks, motorhomes and motorbikes are not done yet.
+- Apart from the three Peterbilt trucks, trucks and motorhomes are not done yet.
+- VIctory Suspect keeps a cache of the game files (the `dstorage` folder of its cache folder, named in `cache-folder.txt` next to the launcher). After installing or updating, close the game and empty that `dstorage` folder, or old badges can show from afar and parts of some cars can vanish.
 - A few cars still have an old model name somewhere.
 - Seen from far away, a car may keep the old, very simplified text.
 - Dialogue, mission texts and descriptions keep the original names.

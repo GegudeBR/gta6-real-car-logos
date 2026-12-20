@@ -1,6 +1,10 @@
 # Changelog
 
 ## 1.6
+- Motorbikes: real badges on motorbikes and quads, also on every livery, and real names on 18 of them (Ducati, BMW, Honda, Yamaha, KTM, Suzuki, Harley-Davidson, Vespa, Can-Am). "107 Milwaukee-Eight" badge on the Road King.
+- Vans: Chevrolet Express (`burrito`) letters sit on the paint, without the dark plate; '74 Ford Econoline (`youga2`) with FORD letters, "Econoline 100" script and Ford steering wheel.
+- Testers' feedback on about 40 cars: silver Skyline badge, bigger Mercedes stars (Schafter), Maybach 6 (`schutzen`), Taurus, Malibu, Impala SS, Buick Skylark and more; their names in the 13 languages.
+- Steering wheels: no more smooth patch on the hub. The Suburban LTZ (`granger3600lx`) keeps its original wheel.
 - Wheels, brake calipers, seats, engine covers and moulded texts now carry the real brands. 538 game images redrawn.
 - Dodge Ram (`bison`, `bison4`, `bison900` and their beds) and Charger (`buffalo`): ram's head shield.
 - Peterbilt trucks (`phantom3`, `rubble`, `mb210`): red Peterbilt oval, also on damaged panels.
