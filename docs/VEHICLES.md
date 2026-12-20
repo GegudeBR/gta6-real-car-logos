@@ -1,6 +1,6 @@
 # Vehicles
 
-168 vehicles show their real name. Three Peterbilt trucks (`phantom3`, `rubble`, `mb210`) have the real badges but keep their game name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.6** the 19 added in 1.6.
+168 vehicles show their real name. Three Peterbilt trucks (`phantom3`, `rubble`, `mb210`) have the real badges but keep their game name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.7** the 19 added in 1.7.
 
 ## -
 
@@ -35,7 +35,7 @@
 |---|---|
 | M2 | `cypher` |
 | M6 | `zion2` |
-| R nineT Racer **1.6** | `fcr` |
+| R nineT Racer **1.7** | `fcr` |
 | '85 3 Series | `sentinelclassic2` |
 | X5 | `reblagts` |
 
@@ -69,7 +69,7 @@
 
 | Real name | Game model |
 |---|---|
-| Outlander **1.6** | `blast` |
+| Outlander **1.7** | `blast` |
 
 ## Chevrolet
 
@@ -130,10 +130,10 @@
 
 | Real name | Game model |
 |---|---|
-| 1199 Panigale **1.6** | `carbonrs` |
-| Panigale V2 **1.6** | `alvinov1` |
-| Scrambler **1.6** | `esskey` |
-| Streetfighter **1.6** | `lectro` |
+| 1199 Panigale **1.7** | `carbonrs` |
+| Panigale V2 **1.7** | `alvinov1` |
+| Scrambler **1.7** | `esskey` |
+| Streetfighter **1.7** | `lectro` |
 
 ## Ferrari
 
@@ -182,21 +182,21 @@
 
 | Real name | Game model |
 |---|---|
-| Night Rod **1.6** | `nightblade2` |
-| Road King **1.6** | `sovereign107` |
-| Street Bob **1.6** | `zombieb` |
-| '72 XR750 **1.6** | `cliffhanger` |
+| Night Rod **1.7** | `nightblade2` |
+| Road King **1.7** | `sovereign107` |
+| Street Bob **1.7** | `zombieb` |
+| '72 XR750 **1.7** | `cliffhanger` |
 
 ## Honda
 
 | Real name | Game model |
 |---|---|
 | Accord Sport | `chavosxs` |
-| CBR600RR **1.6** | `double` |
+| CBR600RR **1.7** | `double` |
 | Civic Type R | `sugoi` |
 | '85 CRX | `blista2` |
-| FourTrax **1.6** | `verus` |
-| '72 XL350 **1.6** | `enduro` |
+| FourTrax **1.7** | `verus` |
+| '72 XL350 **1.7** | `enduro` |
 
 ## Hummer
 
@@ -233,13 +233,13 @@
 
 | Real name | Game model |
 |---|---|
-| J4 **1.6** | `wymankitcar` |
+| J4 **1.7** | `wymankitcar` |
 
 ## KTM
 
 | Real name | Game model |
 |---|---|
-| 500 EXC **1.6** | `manchez` |
+| 500 EXC **1.7** | `manchez` |
 
 ## Lamborghini
 
@@ -354,7 +354,7 @@
 
 | Real name | Game model |
 |---|---|
-| GSX-R1000 **1.6** | `sfb1000` |
+| GSX-R1000 **1.7** | `sfb1000` |
 
 ## Tesla
 
@@ -379,7 +379,7 @@
 
 | Real name | Game model |
 |---|---|
-| Primavera **1.6** | `ragno` |
+| Primavera **1.7** | `ragno` |
 
 ## Volkswagen
 
@@ -392,5 +392,5 @@
 
 | Real name | Game model |
 |---|---|
-| Raptor 700 **1.6** | `blazer4` |
-| YZ450F **1.6** | `sanchez` |
+| Raptor 700 **1.7** | `blazer4` |
+| YZ450F **1.7** | `sanchez` |
