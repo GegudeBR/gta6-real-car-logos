@@ -1,13 +1,17 @@
 # Changelog
 
+## 1.8
+- Motorbike brand stickers redone (they were not in the liveries): DUCATI instead of PRINCIPE on the Panigale V2 (`alvinov1`), Ducati shield instead of the Nagasaki star on the Panigale 1199 (`carbonrs`), HONDA and the Honda wing instead of DINKA (`double`, `enduro`, `verus`), Harley-Davidson bar and shield instead of Western, the Night Rod daggers and Liberty City Cycles, Yamaha tuning forks, KTM, and the model names (CBR600RR, GSX-R1000, RAPTOR 700, ZUMA, YZ450F, BREAKOUT, STREETFIGHTER, OUTLANDER...). 32 stickers.
+- Motorbikes: the right brand when you get on (Suzuki on the GSX-R1000 instead of Nagasaki, Ducati, Yamaha, KTM, Honda, Harley-Davidson).
+- Panigale 1199 (`carbonrs`): the PANIGALE sticker is no longer cut.
+- The installer runs again without the Visual C++ runtime (the 1.7 installer needed it).
+- VIctory Suspect: empty its `dstorage` cache folder after installing (see the README).
+
 ## 1.7
 - Motorbikes: real badges on motorbikes and quads, also on every livery, and real names on 18 of them (Ducati, BMW, Honda, Yamaha, KTM, Suzuki, Harley-Davidson, Vespa, Can-Am). "107 Milwaukee-Eight" badge on the Road King.
 - Vans: Chevrolet Express (`burrito`) letters sit on the paint, without the dark plate; '74 Ford Econoline (`youga2`) with FORD letters, "Econoline 100" script and Ford steering wheel.
 - Testers' feedback on about 40 cars: silver Skyline badge, bigger Mercedes stars (Schafter), Maybach 6 (`schutzen`), Taurus, Malibu, Impala SS, Buick Skylark and more; their names in the 13 languages.
 - Steering wheels: no more smooth patch on the hub. The Suburban LTZ (`granger3600lx`) keeps its original wheel.
-- Motorbike brand stickers redone (they were not in the liveries): DUCATI instead of PRINCIPE on the Panigale V2 (`alvinov1`), Ducati shield instead of the Nagasaki star on the Panigale 1199 (`carbonrs`), HONDA and the Honda wing instead of DINKA (`double`, `enduro`, `verus`), Harley-Davidson bar and shield instead of Western, the Night Rod daggers and Liberty City Cycles, Yamaha tuning forks, KTM, and the model names (CBR600RR, GSX-R1000, RAPTOR 700, ZUMA, YZ450F, BREAKOUT, STREETFIGHTER, OUTLANDER...). 32 stickers.
-- Motorbikes: the right brand when you get on (Suzuki on the GSX-R1000 instead of Nagasaki, Ducati, Yamaha, KTM, Honda, Harley-Davidson).
-- Panigale 1199 (`carbonrs`): the PANIGALE sticker is no longer cut.
 - VIctory Suspect keeps a cache of the game files: after installing, empty its `dstorage` cache folder (see the README).
 
 ## 1.6
