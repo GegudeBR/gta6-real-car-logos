@@ -9,7 +9,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 *[Version française plus bas](#version-française)*
 
-![Corvette and Porsche 911 in the game](docs/images/corvette-porsche.jpg)
+![Jaguar XE SV Project 8 in the game](docs/images/jaguar-xe-sv-rear.jpg)
 
 ## What it does
 
@@ -23,8 +23,10 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 | | |
 |---|---|
-| ![Porsche 911, front badge](docs/images/porsche-911-front.jpg) | ![Ferrari and Porsche 911](docs/images/ferrari-porsche.jpg) |
-| ![Lamborghini Aventador](docs/images/lamborghini-aventador.jpg) | |
+| ![Ducati Panigale V2](docs/images/ducati-panigale-v2.jpg) | ![Harley-Davidson Night Rod](docs/images/harley-davidson-night-rod.jpg) |
+| ![Harley-Davidson tank badge](docs/images/harley-davidson-tank.jpg) | ![Chrysler 300C](docs/images/chrysler-300c-rear.jpg) |
+| ![Mercedes-AMG](docs/images/mercedes-amg-rear.jpg) | ![Range Rover Sport](docs/images/range-rover-sport-rear.jpg) |
+| ![Chrysler 300C steering wheel](docs/images/chrysler-300c-steering-wheel.jpg) | |
 
 ## You need
 
