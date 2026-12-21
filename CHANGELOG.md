@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9
+- Stanier 55 (`stanier55`, Ford Fairlane): the "Fairlane" script on the trunk is centered over the lock again (it sat about 8 cm to the right), also on the 3 damaged trunks.
+- Sandking XT (`sandkingxt`, Ford F-250): the tailgate F-250 letters are clean. The tailgate strip used one image cell per letter of the old SANDKING XT, which cut our F-250 into shifted slices (dot next to the F, doubled 2, line between 5 and 0).
+- Also in this version, from 1.8:
+  - Motorbike brand stickers redone (they were not in the liveries): DUCATI instead of PRINCIPE on the Panigale V2 (`alvinov1`), Ducati shield instead of the Nagasaki star on the Panigale 1199 (`carbonrs`), HONDA and the Honda wing instead of DINKA (`double`, `enduro`, `verus`), Harley-Davidson bar and shield instead of Western, the Night Rod daggers and Liberty City Cycles, Yamaha tuning forks, KTM, and the model names (CBR600RR, GSX-R1000, RAPTOR 700, ZUMA, YZ450F, BREAKOUT, STREETFIGHTER, OUTLANDER...). 32 stickers.
+  - Motorbikes: the right brand when you get on (Suzuki on the GSX-R1000 instead of Nagasaki, Ducati, Yamaha, KTM, Honda, Harley-Davidson).
+  - Panigale 1199 (`carbonrs`): the PANIGALE sticker is no longer cut.
+  - The installer runs again without the Visual C++ runtime (the 1.7 installer needed it).
+- VIctory Suspect: empty its `dstorage` cache folder after installing (see the README).
+
 ## 1.8
 - Motorbike brand stickers redone (they were not in the liveries): DUCATI instead of PRINCIPE on the Panigale V2 (`alvinov1`), Ducati shield instead of the Nagasaki star on the Panigale 1199 (`carbonrs`), HONDA and the Honda wing instead of DINKA (`double`, `enduro`, `verus`), Harley-Davidson bar and shield instead of Western, the Night Rod daggers and Liberty City Cycles, Yamaha tuning forks, KTM, and the model names (CBR600RR, GSX-R1000, RAPTOR 700, ZUMA, YZ450F, BREAKOUT, STREETFIGHTER, OUTLANDER...). 32 stickers.
 - Motorbikes: the right brand when you get on (Suzuki on the GSX-R1000 instead of Nagasaki, Ducati, Yamaha, KTM, Honda, Harley-Davidson).
