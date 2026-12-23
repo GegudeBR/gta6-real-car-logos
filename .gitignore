@@ -9,3 +9,5 @@ target/
 *.pak
 *.carpatch
 *.rpf
+
+dist/
