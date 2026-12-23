@@ -10,4 +10,5 @@ target/
 *.carpatch
 *.rpf
 
+*.so
 dist/

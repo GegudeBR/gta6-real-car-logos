@@ -33,7 +33,18 @@ if [[ ! -x "$bin" ]]; then
     echo "build it once with: (cd \"$repo_root/src/installer\" && cargo build --release --locked)" >&2
     exit 1
 fi
+
+shopt -s nullglob
+old=("$out"/*.carpatch)
+if [[ ${#old[@]} -gt 0 ]]; then
+    echo "note: $out already has ${#old[@]} .carpatch file(s); they will be overwritten or should be removed"
+fi
+
 mkdir -p "$out"
 "$bin" --exporter "$game" "$pak" "$out"
 count=$(find "$out" -maxdepth 1 -name '*.carpatch' | wc -l)
+if [[ "$count" -eq 0 ]]; then
+    echo "error: the installer generated no .carpatch files in $out" >&2
+    exit 1
+fi
 echo "generated $count .carpatch file(s) in $out"

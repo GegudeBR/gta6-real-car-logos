@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Pull a newer upstream Real Car Logos release and rebuild the PengVIn Linux port.
+# Maintainer helper: pull a newer upstream Real Car Logos release and rebuild
+# the PengVIn Linux port branch.  Not needed for a normal PR checkout or by
+# players; it rewrites history of the port branch with a rebase.
 #
 # What it does:
-#   1. git fetch origin --tags
-#   2. finds the newest release tag (vX.Y[.Z...])
-#   3. rebases the commits of this branch (the Linux port) onto that tag
-#      (the previous upstream base is the newest v* tag reachable from HEAD)
+#   1. git fetch <remote> --tags
+#   2. finds the newest release tag (vX.Y[.Z...]) in that remote
+#   3. rebases the port commits (after the previous upstream v* tag) onto it
 #   4. updates version in linux/mod.toml to match the tag
 #   5. rebuilds dist/carswap.so (unless --no-build)
 #   6. reports the new version and commit
 # It never pushes and never touches the local `main` branch.
 #
-# Usage: scripts/pengvin/update.sh [--no-build] [--tag <tag>]
+# Usage: scripts/pengvin/update.sh [--no-build] [--tag <tag>] [--remote <name>] [--branch <name>]
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -19,17 +20,40 @@ cd "$repo_root"
 
 no_build=0
 wanted_tag=""
+remote=${UPDATE_REMOTE:-origin}
+branch=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --no-build) no_build=1; shift ;;
-        --tag) wanted_tag=${2:-}; shift 2 ;;
-        -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+        --tag)
+            if [[ $# -lt 2 || -z "${2:-}" ]]; then echo "error: --tag needs a tag" >&2; exit 2; fi
+            wanted_tag=$2
+            shift 2
+            ;;
+        --remote)
+            if [[ $# -lt 2 || -z "${2:-}" ]]; then echo "error: --remote needs a name" >&2; exit 2; fi
+            remote=$2
+            shift 2
+            ;;
+        --branch)
+            if [[ $# -lt 2 || -z "${2:-}" ]]; then echo "error: --branch needs a name" >&2; exit 2; fi
+            branch=$2
+            shift 2
+            ;;
+        -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
 
-if [[ "$(git rev-parse --abbrev-ref HEAD)" != "pengvin-linux" ]]; then
-    echo "error: must be on branch pengvin-linux (current: $(git rev-parse --abbrev-ref HEAD))" >&2
+if [[ -z "$branch" ]]; then
+    branch=$(git branch --show-current)
+fi
+if [[ -z "$branch" ]]; then
+    echo "error: detached HEAD; pass --branch <name>" >&2
+    exit 1
+fi
+if [[ "$branch" == "main" ]]; then
+    echo "error: refusing to rebase main; run this on the port branch" >&2
     exit 1
 fi
 if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
@@ -37,19 +61,24 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
     exit 1
 fi
 
-git fetch origin --tags --prune
+git fetch "$remote" --tags --prune
 if [[ -n "$wanted_tag" ]]; then
+    if [[ ! "$wanted_tag" =~ ^v[0-9]+(\.[0-9]+)*$ ]]; then
+        echo "error: --tag must look like v1.9 or v1.9.1: $wanted_tag" >&2
+        exit 1
+    fi
     new_tag=$wanted_tag
 else
-    new_tag=$(git tag -l 'v*' | grep -E '^v[0-9]+(\.[0-9]+)*$' | sort -V | tail -n 1)
+    new_tag=$(git ls-remote --tags --refs "$remote" 'v*' | awk -F/ '{print $NF}' \
+        | grep -E '^v[0-9]+(\.[0-9]+)*$' | sort -V | tail -n 1 || true)
 fi
 if [[ -z "$new_tag" ]] || ! git rev-parse -q --verify "refs/tags/$new_tag" >/dev/null; then
     echo "error: release tag not found: ${new_tag:-<none>}" >&2
     exit 1
 fi
-old_base=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
+old_base=$(git describe --tags --abbrev=0 --match 'v*' "$branch" 2>/dev/null || true)
 if [[ -z "$old_base" ]]; then
-    echo "error: HEAD has no upstream v* tag in its history; cannot find the port base" >&2
+    echo "error: $branch has no upstream v* tag in its history; cannot find the port base" >&2
     exit 1
 fi
 if [[ "$old_base" == "$new_tag" ]]; then
@@ -59,11 +88,11 @@ if [[ "$old_base" == "$new_tag" ]]; then
 fi
 
 echo "upstream base: $old_base -> new release: $new_tag"
-backup="pengvin-linux-backup-$(date +%Y%m%d-%H%M%S)"
+backup="${branch}-backup-$(date +%Y%m%d-%H%M%S)"
 git branch "$backup"
 echo "backup branch: $backup"
 
-if ! git rebase --onto "$new_tag" "$old_base" pengvin-linux; then
+if ! git rebase --onto "$new_tag" "$old_base" "$branch"; then
     echo "rebase failed; aborting and leaving the branch as it was (backup: $backup)" >&2
     git rebase --abort 2>/dev/null || true
     exit 1
@@ -73,6 +102,10 @@ fi
 new_version=${new_tag#v}
 if [[ "$new_version" != *.*.* ]]; then
     new_version="$new_version.0"
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "error: python3 is needed to update linux/mod.toml" >&2
+    exit 1
 fi
 python3 - "$repo_root/linux/mod.toml" "$new_version" <<'PY'
 import re, sys

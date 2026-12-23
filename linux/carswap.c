@@ -1,7 +1,9 @@
 /*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * carswap for PengVIn (native Linux x86-64 mod, PengVIn mod ABI v1.6)
  *
- * Port of src/loader/carswap.c (Real Car Logos 1.9).  It reads the *.carpatch
+ * Port of src/loader/carswap.c (Real Car Logos 1.9, by robin00795).  It reads the *.carpatch
  * files produced by the Windows/Linux installer from <mod folder>/carswap/ (or
  * <mod folder>/ itself when no carswap/ subfolder exists) and gives the game
  * the patched bytes in memory.  No game file is opened for writing.
@@ -49,6 +51,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
@@ -75,7 +78,8 @@ struct Patch {
     uint64_t archive_size;
     uint32_t flags;
     int first, count;
-    _Atomic int state; /* 0 not checked yet, 1 in use, 2 refused */
+    _Atomic int state; /* 0 not checked yet, 1 in use, 2 refused for good */
+    int retry_warned;  /* a transient refusal was already logged */
     char *paths[MAX_BOUND_PATHS]; /* normalized title paths with overrides */
     int path_count;
 };
@@ -118,6 +122,11 @@ static _Atomic int g_sig_attempts;
 static uint64_t g_watcher_handle;
 static uint64_t *g_override_handles;
 static size_t g_override_count, g_override_cap;
+
+/* Read-path counters, logged once at shutdown. */
+static _Atomic uint64_t g_stat_swap_calls;    /* reads where swap_into replaced bytes */
+static _Atomic uint64_t g_stat_zlib_served;   /* grown-part zlib reads served here */
+static _Atomic uint64_t g_stat_grown_skipped; /* grown-part reads left original (BCPACK/mixed/too big) */
 
 static char g_mod_dir[PATH_CAP];
 static char g_patch_dir[PATH_CAP];
@@ -170,14 +179,6 @@ static void normalize_path(char *dst, size_t cap, const char *src) {
     dst[i] = 0;
 }
 
-static const char *basename_any(const char *path) {
-    const char *b = path;
-    for (const char *p = path; *p; p++) {
-        if (*p == '/' || *p == '\\') b = p + 1;
-    }
-    return b;
-}
-
 static int ends_with_ci(const char *s, const char *suffix) {
     size_t a = strlen(s), b = strlen(suffix);
     return a >= b && strcasecmp(s + a - b, suffix) == 0;
@@ -195,44 +196,37 @@ static uint64_t monotonic_ms(void) {
     return (uint64_t)ts.tv_sec * 1000ull + (uint64_t)ts.tv_nsec / 1000000ull;
 }
 
-static uint8_t *read_whole_file(const char *path, uint64_t *out_size) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return NULL;
-    if (fseeko(f, 0, SEEK_END) != 0) {
-        fclose(f);
+/* The patch files stay mapped read-only for the life of the process: pages
+ * fault in on demand and can be evicted, instead of every patch being copied
+ * into the heap (~2.7 GB for the 39 files of 1.9). */
+static const uint8_t *map_whole_file(const char *path, uint64_t *out_size) {
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return NULL;
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 32) {
+        close(fd);
         return NULL;
     }
-    off_t sz = ftello(f);
-    if (sz < 32 || (uint64_t)sz >= (1ull << 31)) {
-        fclose(f);
-        return NULL;
-    }
-    rewind(f);
-    uint8_t *d = malloc((size_t)sz);
-    if (!d) {
-        fclose(f);
-        return NULL;
-    }
-    size_t n = fread(d, 1, (size_t)sz, f);
-    fclose(f);
-    if (n != (size_t)sz) {
-        free(d);
-        return NULL;
-    }
-    *out_size = (uint64_t)sz;
-    return d;
+    uint64_t sz = (uint64_t)st.st_size;
+    void *p = mmap(NULL, (size_t)sz, PROT_READ, MAP_PRIVATE, fd, 0);
+    close(fd);
+    if (p == MAP_FAILED) return NULL;
+    *out_size = sz;
+    return p;
+}
+
+static void unmap_whole_file(const uint8_t *d, uint64_t size) {
+    if (d) munmap((void *)d, (size_t)size);
 }
 
 static void load_patch(const char *path, const char *name) {
-    uint8_t *d = NULL;
+    const uint8_t *d = NULL;
     uint64_t size = 0;
-    FILE *probe = fopen(path, "rb");
-    if (!probe) {
+    d = map_whole_file(path, &size);
+    if (!d) {
         LOG_WARN("%s: cannot be opened", name);
         return;
     }
-    fclose(probe);
-    d = read_whole_file(path, &size);
     int ok = 0;
     uint32_t flags = 0, count = 0;
     uint64_t archive = 0, at = 32;
@@ -281,22 +275,24 @@ static void load_patch(const char *path, const char *name) {
             if (o->patch->archive_size == archive && r->offset < o->offset + o->old_length &&
                 o->offset < r->offset + r->old_length) {
                 LOG_WARN("%s: replaces the same data as %s, ignored", name, o->patch->name);
-                free(d);
+                unmap_whole_file(d, size);
                 return;
             }
         }
     }
     if (!ok || at != size) {
         LOG_WARN("%s: not a valid .carpatch file, ignored", name);
-        free(d);
+        unmap_whole_file(d, size);
         return;
     }
+    /* The mapping is deliberately kept for the process lifetime (Part points into it). */
     snprintf(p->name, sizeof p->name, "%s", name);
     p->archive_size = archive;
     p->flags = flags;
     p->first = g_count;
     p->count = (int)count;
     p->path_count = 0;
+    p->retry_warned = 0;
     atomic_store(&p->state, 0);
     for (int i = g_count; i < g_count + (int)count; i++) {
         Part *r = &g_parts[i];
@@ -329,16 +325,15 @@ static void load_patches_from(const char *dir) {
         struct stat st;
         if (stat(full, &st) != 0 || !S_ISREG(st.st_mode)) continue;
         if (n == cap) {
-            cap = cap ? cap * 2 : 16;
-            char **nn = realloc(names, cap * sizeof *names);
-            if (!nn) {
-                free(names);
-                closedir(d);
-                return;
-            }
+            size_t ncap = cap ? cap * 2 : 16;
+            char **nn = realloc(names, ncap * sizeof *names);
+            if (!nn) goto oom;
             names = nn;
+            cap = ncap;
         }
-        names[n++] = strdup(e->d_name);
+        char *copy = strdup(e->d_name);
+        if (!copy) goto oom;
+        names[n++] = copy;
     }
     closedir(d);
     if (!n) {
@@ -353,6 +348,12 @@ static void load_patches_from(const char *dir) {
         free(names[i]);
     }
     free(names);
+    return;
+oom:
+    closedir(d);
+    for (size_t i = 0; i < n; i++) free(names[i]);
+    free(names);
+    LOG_WARN("out of memory listing patch folder %s", dir);
 }
 
 /* ---- signature check ---- */
@@ -382,36 +383,40 @@ static void signature_check_off(int quiet) {
     int parsed = 0;
     if (g_host->memory.read(base, dos, sizeof dos) && dos[0] == 'M' && dos[1] == 'Z') {
         uint32_t lfanew = rd32le(dos + 0x3c);
-        if (lfanew > 0x40 && (size_t)lfanew + 24 < img) {
+        if (lfanew > 0x40 && (size_t)lfanew + 26 <= img) {
             uint8_t nt[24];
             if (g_host->memory.read(base + lfanew, nt, sizeof nt) &&
                 nt[0] == 'P' && nt[1] == 'E' && nt[2] == 0 && nt[3] == 0) {
-                uint32_t nsec = (uint32_t)nt[6] | ((uint32_t)nt[7] << 8);
-                uint32_t optsz = (uint32_t)nt[20] | ((uint32_t)nt[21] << 8);
-                uint64_t sects = (uint64_t)lfanew + 24 + optsz;
-                if (nsec > 0 && nsec < 256 && sects + (uint64_t)nsec * 40 <= img) {
-                    parsed = 1;
-                    for (uint32_t i = 0; i < nsec; i++) {
-                        uint8_t sh[40];
-                        if (!g_host->memory.read(base + sects + i * 40, sh, sizeof sh)) continue;
-                        uint32_t vsize = rd32le(sh + 8);
-                        uint32_t va = rd32le(sh + 12);
-                        uint32_t chars = rd32le(sh + 36);
-                        if (!(chars & 0x20000000u) || vsize < 9 || (uint64_t)va + vsize > img) continue;
-                        uintptr_t start = base + va;
-                        size_t len = (size_t)vsize - 9 + 1;
-                        uintptr_t hits[8];
-                        size_t n = g_host->natives_ext.find_pattern_all(
-                            g_host->natives_ext.ctx, start, len, utf8_cstr(k_check_pat), hits, 8);
-                        if (n) {
-                            if (matches == 0) found = hits[0];
-                            matches += n;
-                        }
-                        n = g_host->natives_ext.find_pattern_all(
-                            g_host->natives_ext.ctx, start, len, utf8_cstr(k_check_off_pat), hits, 8);
-                        if (n) {
-                            if (matches_off == 0) found_off = hits[0];
-                            matches_off += n;
+                uint16_t magic = 0;
+                if (g_host->memory.read(base + lfanew + 24, (uint8_t *)&magic, sizeof magic)) {
+                    uint32_t nsec = (uint32_t)nt[6] | ((uint32_t)nt[7] << 8);
+                    uint32_t optsz = (uint32_t)nt[20] | ((uint32_t)nt[21] << 8);
+                    uint64_t sects = (uint64_t)lfanew + 24 + optsz;
+                    if (magic == 0x020B && nsec > 0 && nsec < 256 && sects + (uint64_t)nsec * 40 <= img) {
+                        parsed = 1;
+                        for (uint32_t i = 0; i < nsec; i++) {
+                            uint8_t sh[40];
+                            if (!g_host->memory.read(base + sects + i * 40, sh, sizeof sh)) continue;
+                            uint32_t vsize = rd32le(sh + 8);
+                            uint32_t va = rd32le(sh + 12);
+                            uint32_t chars = rd32le(sh + 36);
+                            if (!(chars & 0x20000000u) || vsize < 9 || (uint64_t)va + vsize > img) continue;
+                            uintptr_t start = base + va;
+                            /* the whole section: the host only reports matches that fit inside it */
+                            size_t len = (size_t)vsize;
+                            uintptr_t hits[8];
+                            size_t n = g_host->natives_ext.find_pattern_all(
+                                g_host->natives_ext.ctx, start, len, utf8_cstr(k_check_pat), hits, 8);
+                            if (n) {
+                                if (matches == 0) found = hits[0];
+                                matches += n;
+                            }
+                            n = g_host->natives_ext.find_pattern_all(
+                                g_host->natives_ext.ctx, start, len, utf8_cstr(k_check_off_pat), hits, 8);
+                            if (n) {
+                                if (matches_off == 0) found_off = hits[0];
+                                matches_off += n;
+                            }
                         }
                     }
                 }
@@ -465,9 +470,10 @@ static int add_override_handle(uint64_t h) {
 
 /* Registers raw-layer VFS overrides for the parts that have no start gating.
  * The title path is entered as the suffix; the host normalizes separators and
- * case.  Must be called with the write lock held. */
-static void register_overrides_for_path(Patch *p, const char *title_path, size_t title_len) {
-    int failed = 0;
+ * case.  Must be called with the write lock held.  On failure every handle
+ * registered here is unregistered again and 0 is returned. */
+static int register_overrides_for_path(Patch *p, const char *title_path, size_t title_len) {
+    size_t first_handle = g_override_count;
     for (int i = p->first; i < p->first + p->count; i++) {
         Part *r = &g_parts[i];
         if (r->start_count != 0) continue;
@@ -478,33 +484,39 @@ static void register_overrides_for_path(Patch *p, const char *title_path, size_t
             uint64_t h = g_host->world.register_vfs_override(
                 g_host->world.ctx, utf8_view(title_path, title_len), r->offset + done,
                 r->new_bytes + done, chunk);
-            if (!h) {
-                failed++;
-                break;
-            }
-            if (!add_override_handle(h)) {
-                failed++;
-                break;
+            if (!h || !add_override_handle(h)) {
+                if (h && g_host->world.unregister_vfs_override)
+                    g_host->world.unregister_vfs_override(g_host->world.ctx, h);
+                if (g_host->world.unregister_vfs_override)
+                    for (size_t k = first_handle; k < g_override_count; k++)
+                        g_host->world.unregister_vfs_override(g_host->world.ctx, g_override_handles[k]);
+                g_override_count = first_handle;
+                LOG_WARN("%s: could not register the VFS overrides; in-place parts stay on uncompressed reads only",
+                         p->name);
+                return 0;
             }
             done += chunk;
         }
-        if (failed) break;
     }
-    if (failed)
-        LOG_WARN("%s: could not register all VFS overrides (%d failed); in-place parts may not apply to compressed reads",
-                 p->name, failed);
+    return 1;
 }
 
-static int bind_patch_path(Patch *p, const char *title_path, size_t title_len, const char *norm,
-                           int already_validated) {
+static int bind_patch_path(Patch *p, const char *title_path, size_t title_len, const char *norm) {
     if (patch_has_path(p, norm)) return 1;
-    register_overrides_for_path(p, title_path, title_len);
-    if (p->path_count < MAX_BOUND_PATHS) {
-        p->paths[p->path_count] = strdup(norm);
-        if (p->paths[p->path_count]) p->path_count++;
-    } else if (!already_validated) {
-        LOG_WARN("%s: too many archive paths, extra path not tracked", p->name);
+    if (p->path_count >= MAX_BOUND_PATHS) {
+        LOG_WARN("%s: more than %d archive paths, %s not tracked", p->name, MAX_BOUND_PATHS, norm);
+        return 0;
     }
+    char *copy = strdup(norm);
+    if (!copy) {
+        LOG_WARN("%s: out of memory, %s not tracked", p->name, norm);
+        return 0;
+    }
+    if (!register_overrides_for_path(p, title_path, title_len)) {
+        free(copy);
+        return 0;
+    }
+    p->paths[p->path_count++] = copy;
     return 1;
 }
 
@@ -524,12 +536,27 @@ static int resolve_host_path(const char *title_path, size_t title_len, char *out
         out[title_len] = 0;
         return 1;
     }
-    if (g_host->title_dir.len > 0 && g_host->title_dir.data) {
+    if (g_host->title_dir.len > 0 && g_host->title_dir.data && title_len > 0) {
         char dir[PATH_CAP];
         size_t dn = g_host->title_dir.len < sizeof dir - 1 ? g_host->title_dir.len : sizeof dir - 1;
         memcpy(dir, g_host->title_dir.data, dn);
         dir[dn] = 0;
-        if (snprintf(out, cap, "%s/%s", dir, basename_any(title_path)) < (int)cap) return 1;
+        /* G:\sub\file.rpf or \\?\G:\sub\file.rpf -> sub/file.rpf under the title folder. */
+        size_t off = 0;
+        if (title_len >= 4 && memcmp(title_path, "\\\\?\\", 4) == 0) off = 4;
+        if (title_len >= off + 2 && title_path[off + 1] == ':') off += 2;
+        while (off < title_len && (title_path[off] == '/' || title_path[off] == '\\')) off++;
+        if (off >= title_len || title_len - off >= PATH_CAP) return 0;
+        char rel[PATH_CAP];
+        size_t rn = title_len - off;
+        for (size_t i = 0; i < rn; i++) {
+            char c = title_path[off + i];
+            rel[i] = (c == '\\') ? '/' : c;
+        }
+        rel[rn] = 0;
+        while (dn > 1 && dir[dn - 1] == '/') dir[--dn] = 0;
+        int n = snprintf(out, cap, "%s/%s", dir, rel);
+        return n > 0 && (size_t)n < cap;
     }
     return 0;
 }
@@ -559,29 +586,45 @@ static int pread_exact(int fd, void *buf, size_t len, uint64_t off) {
     return 1;
 }
 
-static int holds_original(int fd, const Part *r, uint8_t *buf) {
-    if (!pread_exact(fd, buf, (size_t)r->old_length, r->offset)) return 0;
-    return memcmp(buf, r->old_bytes, (size_t)r->old_length) == 0;
-}
-
 static int patch_usable(Patch *p, int fd, uint8_t *buf, size_t buf_len) {
-    if (p->state) return p->state == 1;
+    if (atomic_load(&p->state)) return atomic_load(&p->state) == 1;
     const char *why = NULL;
-    if ((p->flags & NEEDS_UNSIGNED) && !atomic_load(&g_unsigned_ok)) signature_check_off(0);
+    int permanent = 0;
     if ((p->flags & NEEDS_UNSIGNED) && !atomic_load(&g_unsigned_ok)) why = "the signature check is still on";
     if (!why && fd < 0) why = "the archive cannot be checked";
     for (int i = p->first; !why && i < p->first + p->count; i++) {
         Part *r = &g_parts[i];
-        if (r->old_length > buf_len) why = "the archive cannot be checked";
-        else if (!holds_original(fd, r, buf)) why = "not the expected bytes (other game version?)";
+        if (r->old_length > buf_len) {
+            why = "the archive cannot be checked";
+            break;
+        }
+        if (!pread_exact(fd, buf, (size_t)r->old_length, r->offset)) {
+            why = "the archive cannot be read";
+            break;
+        }
+        if (memcmp(buf, r->old_bytes, (size_t)r->old_length) != 0) {
+            why = "not the expected bytes (other game version?)";
+            permanent = 1;
+            break;
+        }
     }
     if (!why) {
         LOG_INFO("%s: archive checked, in use", p->name);
-    } else {
-        LOG_WARN("%s: %s, the original stays", p->name, why);
+        atomic_store(&p->state, 1);
+        return 1;
     }
-    atomic_store(&p->state, why ? 2 : 1);
-    return p->state == 1;
+    if (permanent) {
+        LOG_WARN("%s: %s, the original stays", p->name, why);
+        atomic_store(&p->state, 2);
+        return 0;
+    }
+    /* Host path not resolved yet, disk error or signature check not off yet: not a
+       verdict on the archive. Leave state at 0 so a later open can try again. */
+    if (!p->retry_warned) {
+        p->retry_warned = 1;
+        LOG_WARN("%s: %s, will retry on a later open", p->name, why);
+    }
+    return 0;
 }
 
 /* ---- file watcher callbacks ---- */
@@ -601,6 +644,7 @@ static void swap_into(const Claim *c, uint64_t at, uint8_t *buf, uint64_t got) {
     if (at >= g_last) return;
     if (got > UINT64_MAX - at) got = UINT64_MAX - at;
     if (at + got <= g_first) return;
+    int copied = 0;
     for (int k = 0; k < c->part_count; k++) {
         Part *r = c->parts[k];
         uint64_t end = r->offset + r->new_length;
@@ -608,6 +652,7 @@ static void swap_into(const Claim *c, uint64_t at, uint8_t *buf, uint64_t got) {
         uint64_t to = at + got < end ? at + got : end;
         if (from >= to || (r->start_count && !part_starts_at(r, at))) continue;
         memcpy(buf + (from - at), r->new_bytes + (from - r->offset), (size_t)(to - from));
+        copied = 1;
         unsigned h = atomic_fetch_add(&r->hits, 1) + 1;
         if (h <= 8) {
             LOG_INFO("%s: part %d given (%llu bytes at +%llu)", r->patch->name,
@@ -615,6 +660,7 @@ static void swap_into(const Claim *c, uint64_t at, uint8_t *buf, uint64_t got) {
                      (unsigned long long)(from - r->offset));
         }
     }
+    if (copied) atomic_fetch_add(&g_stat_swap_calls, 1);
 }
 
 static uint64_t on_open(uintptr_t user, const uint8_t *path, size_t path_len, uint64_t file_len) {
@@ -656,8 +702,10 @@ static uint64_t on_open(uintptr_t user, const uint8_t *path, size_t path_len, ui
                 host_known = resolve_host_path(title, path_len, host_path, sizeof host_path) ? 1 : -1;
             }
             if (host_known < 0) {
-                LOG_WARN("%s: the archive cannot be checked", p->name);
-                atomic_store(&p->state, 2);
+                if (!p->retry_warned) {
+                    p->retry_warned = 1;
+                    LOG_WARN("%s: the archive path cannot be resolved yet, will retry on a later open", p->name);
+                }
                 continue;
             }
             if (fd < 0) fd = open_and_check_archive(host_path, file_len);
@@ -673,9 +721,9 @@ static uint64_t on_open(uintptr_t user, const uint8_t *path, size_t path_len, ui
             int ok = patch_usable(p, fd, vbuf, max_old);
             free(vbuf);
             if (!ok) continue;
-            bind_patch_path(p, title, path_len, norm, 0);
+            bind_patch_path(p, title, path_len, norm);
         } else {
-            if (!patch_has_path(p, norm)) bind_patch_path(p, title, path_len, norm, 1);
+            if (!patch_has_path(p, norm)) bind_patch_path(p, title, path_len, norm);
         }
     }
 
@@ -741,41 +789,69 @@ static void on_close(uintptr_t user, uint64_t token) {
     free(c);
 }
 
+/* Whether a read at `offset` of `size` bytes enters a grown part (start_count > 0)
+ * under the same starts_at rule as the Windows loader's swap(). */
+static int grown_request(const Claim *c, uint64_t offset, uint64_t size) {
+    if (!size || offset >= g_last) return 0;
+    uint64_t req_end = size > UINT64_MAX - offset ? UINT64_MAX : offset + size;
+    if (req_end <= g_first) return 0;
+    for (int k = 0; k < c->part_count; k++) {
+        Part *r = c->parts[k];
+        if (r->start_count == 0) continue;
+        if (!part_starts_at(r, offset)) continue;
+        uint64_t end = r->offset + r->new_length;
+        uint64_t from = offset > r->offset ? offset : r->offset;
+        uint64_t to = req_end < end ? req_end : end;
+        if (from < to) return 1;
+    }
+    return 0;
+}
+
 static pengvin_read_plan_t on_before_read(uintptr_t user, uint64_t token, const pengvin_read_info_t *info) {
     (void)user;
     pengvin_read_plan_t plan = { PENGVIN_PLAN_AS_USUAL, 0, 0 };
     Claim *c = (Claim *)(uintptr_t)token;
     if (!c || !info) return plan;
-    if (info->compression != PENGVIN_COMPRESSION_ZLIB) return plan;
-    if (info->source_size == 0 || info->source_size > MAX_SKIP_SOURCE) return plan;
-    if (c->fd < 0) return plan;
-    if (info->offset >= g_last) return plan;
-    uint64_t req_end = info->source_size > UINT64_MAX - info->offset ? UINT64_MAX : info->offset + info->source_size;
-    if (req_end <= g_first) return plan;
-    int need = 0;
-    for (int k = 0; k < c->part_count && !need; k++) {
-        Part *r = c->parts[k];
-        if (r->start_count == 0) continue;
-        if (!part_starts_at(r, info->offset)) continue;
-        uint64_t end = r->offset + r->new_length;
-        uint64_t from = info->offset > r->offset ? info->offset : r->offset;
-        uint64_t to = req_end < end ? req_end : end;
-        if (from < to) need = 1;
+    if (info->compression == PENGVIN_COMPRESSION_NONE) return plan;
+    if (!grown_request(c, info->offset, info->source_size)) return plan;
+    if (info->compression == PENGVIN_COMPRESSION_ZLIB && info->source_size <= MAX_SKIP_SOURCE && c->fd >= 0) {
+        plan.kind = PENGVIN_PLAN_SKIP;
+        plan.len = 0;
+        plan.cookie = 1;
+        return plan;
     }
-    if (!need) return plan;
-    plan.kind = PENGVIN_PLAN_SKIP;
-    plan.len = 0;
-    plan.cookie = 1;
+    /* Not a plain zlib request we can serve ourselves: BCPACK (or zlib+BCPACK), or a
+     * source larger than MAX_SKIP_SOURCE / unreadable archive.  ABI 1.6 has no hook
+     * between the raw file read and the decode, so the grown part stays original. */
+    atomic_fetch_add(&g_stat_grown_skipped, 1);
+    static _Atomic unsigned logged;
+    if (atomic_fetch_add(&logged, 1) < MAX_MISSING_LOGS) {
+        if (info->compression == PENGVIN_COMPRESSION_ZLIB || (info->compression & PENGVIN_COMPRESSION_ZLIB))
+            LOG_WARN("zlib read at +%llu (%llu bytes): grown part left original (source too large or archive unreadable)",
+                     (unsigned long long)info->offset, (unsigned long long)info->source_size);
+        else
+            LOG_WARN("compressed read at +%llu (%llu bytes, compression %u): BCPACK read meets a grown part, left original (no raw-source hook in ABI 1.6)",
+                     (unsigned long long)info->offset, (unsigned long long)info->source_size, info->compression);
+    }
     return plan;
 }
 
 static int64_t serve_zlib(Claim *c, const pengvin_read_info_t *info, uint8_t *out, size_t out_len) {
     size_t src_len = (size_t)info->source_size;
     if (src_len == 0 || src_len > MAX_SKIP_SOURCE || out_len == 0) return -1;
-    uint8_t *src = malloc(src_len);
-    if (!src) return -1;
+    static _Thread_local uint8_t *src;
+    static _Thread_local size_t src_cap;
+    if (src_len > src_cap) {
+        uint8_t *grown = realloc(src, src_len);
+        if (!grown) {
+            LOG_WARN("dstorage zlib read at +%llu: out of memory (%zu bytes)",
+                     (unsigned long long)info->offset, src_len);
+            return -1;
+        }
+        src = grown;
+        src_cap = src_len;
+    }
     if (!pread_exact(c->fd, src, src_len, info->offset)) {
-        free(src);
         LOG_WARN("dstorage zlib read at +%llu: cannot read the original archive",
                  (unsigned long long)info->offset);
         return -1;
@@ -783,7 +859,6 @@ static int64_t serve_zlib(Claim *c, const pengvin_read_info_t *info, uint8_t *ou
     swap_into(c, info->offset, src, (uint64_t)src_len);
     uLongf dest_len = (uLongf)out_len;
     int z = uncompress(out, &dest_len, src, (uLong)src_len);
-    free(src);
     if (z != Z_OK || (size_t)dest_len != out_len) {
         static _Atomic unsigned warned;
         if (atomic_fetch_add(&warned, 1) < MAX_MISSING_LOGS)
@@ -792,6 +867,7 @@ static int64_t serve_zlib(Claim *c, const pengvin_read_info_t *info, uint8_t *ou
                      (unsigned long long)dest_len, out_len);
         return -1;
     }
+    atomic_fetch_add(&g_stat_zlib_served, 1);
     return (int64_t)out_len;
 }
 
@@ -924,6 +1000,9 @@ static void on_tick(uintptr_t user, uint32_t frame, double dt, bool player_ready
 static void on_shutdown(uintptr_t user) {
     (void)user;
     atomic_store(&g_shutting, 1);
+    /* Claims still alive here are deliberately not freed: the host only promises
+     * that watcher state stays valid for the process (a callback may still run
+     * after unwatch).  on_close frees claims during normal session teardown. */
     if (g_watcher_handle && g_host && g_host->world.unwatch_files) {
         g_host->world.unwatch_files(g_host->world.ctx, g_watcher_handle);
         g_watcher_handle = 0;
@@ -935,7 +1014,11 @@ static void on_shutdown(uintptr_t user) {
     free(g_override_handles);
     g_override_handles = NULL;
     g_override_count = g_override_cap = 0;
-    if (g_host) LOG_INFO("stopped");
+    if (g_host)
+        LOG_INFO("stopped (swapped reads: %llu, zlib grown parts served: %llu, grown-part reads left original: %llu)",
+                 (unsigned long long)atomic_load(&g_stat_swap_calls),
+                 (unsigned long long)atomic_load(&g_stat_zlib_served),
+                 (unsigned long long)atomic_load(&g_stat_grown_skipped));
 }
 
 bool pengvin_mod_entry(const pengvin_host_api_t *host, pengvin_mod_callbacks_t *callbacks) {
