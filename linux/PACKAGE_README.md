@@ -43,6 +43,6 @@ Disable/remove the mod in PengVIn's Mods tab, then delete its folder
 - Message log: `<mods-dir>/.pengvin/logs/carswap.log`.
 
 Credits: original mod and Windows loader by robin00795; Linux/PengVIn port by
-George. The port is GPL-3.0-or-later (see `linux/LICENSE` in the repository).
+Gegude. The port is GPL-3.0-or-later (see `linux/LICENSE` in the repository).
 Free fan-made mod, not affiliated with Rockstar Games, Take-Two or the brands
 shown; names and logos belong to their owners.

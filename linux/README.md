@@ -264,7 +264,7 @@ pushes or touches `main`. After an upstream release re-run
 
 - Original Windows mod and `src/loader/carswap.c`: robin00795
   ([gta6-real-car-logos](https://github.com/robin00795/gta6-real-car-logos)).
-- Linux/PengVIn port: George.
+- Linux/PengVIn port: Gegude.
 - `linux/include/pengvin_mod.h` is from PengVIn 0.3.1 (`pengvin-mod` crate,
   GPL-3.0-or-later). The Linux port files (`linux/`, `scripts/pengvin/`) are
   licensed GPL-3.0-or-later; see `linux/LICENSE`. The original Windows mod's
