@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.1
+New: liveries of trucks, vans, buses and work vehicles.
+- About 600 more vehicle stickers and liveries now carry real brands, in traffic too: UPS, Amazon, DHL, FedEx, U-Haul, 7-Eleven, Coca-Cola, Sprite, Gatorade, Budweiser, Stella Artois, Lowe's, Target, Wendy's, Del Taco, Goya, Tropicana, Ben & Jerry's, NAPA, Valvoline, Gulf, Sunoco, Greyhound, Telemundo and more. The SCOOP van is now UPS.
+- These liveries were missing from the versions published before: thanks to the player who reported the SCOOP van.
+- Place names on vehicles follow: VICE CITY becomes MIAMI, LEONIDA becomes FLORIDA.
+- DHL vans take the DHL yellow paint.
+- Not changed: the badge and the name of the van itself. The Boxville and most other trucks keep their game name.
+
+Fixes for 2.0:
+- Parts of some cars no longer vanish (fuel flap, trim, interior or bumper pieces, depending on the car). When two neighbouring models of the same archive were both changed, the end of the first one was read from the second one. Cars concerned: Corolla AE86 (`futo`, also two of its damaged boot lids), Model S (`raiden`), Camry (`feroci`), RAV4 (`allander`), Sienna (`vivanite`), Mitsubishi Canter (`mule`), Southwind (`moocher`), Bounder (`trotter`), the rental bus (`rentalbus`), the beds of the Ram (`bison`, `bison1800`) and of the monster truck (`marshall`), three bonnets of the '70 Challenger (`gauntlet5`), and the Mitsubishi `iota`.
+- The installer now checks every read of every changed model before it writes the patches, so this cannot come back unnoticed.
+- Visibility data recomputed on 948 car model files: a badge or the part next to it could flicker or disappear at some angles.
+- Some parts were tied to the wrong piece of the car on the Buick LaCrosse (`willard`), the Sienna (`vivanite`), the Sprinter (`spritz`) and the Bounder (`trotter`).
+- The installer also asks to close the BEER launcher.
+
+These fixes were checked on the files, by replaying what the loader gives the game.
+After updating, empty the `dstorage` folder of your launcher's cache (game closed), or the old pieces can still be served.
+
 ## 2.0
 This version was called 1.10 during testing. Before and after pictures by the tester: `docs/comparaison-2.0/`.
 Most badges below were redone by a tester, thank you. Everything not named here is unchanged from 1.9.

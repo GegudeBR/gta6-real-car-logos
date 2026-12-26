@@ -186,16 +186,39 @@ fn nested_of(p: &Value) -> Vec<String> {
 
 type Part = (u64, Vec<u8>, Vec<u8>, Vec<u64>); // where, original bytes, new bytes, reads it answers (none: all)
 
+/// Where the reads of each part begin: the entry, then each of its chunks (nothing for the table of contents).
 /// A part written over its original answers every read; next to a part that grew over it, only its own.
-fn keep_apart(parts: &mut [Part]) {
+/// The loader also gives a part to any read that begins inside the bytes it replaces: when a piece of a
+/// neighbour that grew begins there, the part keeps only the bytes before it as replaced ones, so that
+/// the neighbour's piece is not covered.
+fn keep_apart(parts: &mut Vec<Part>, own: Vec<Vec<u64>>) -> Result<()> {
     let spans: Vec<(u64, u64, u64)> = parts.iter().map(|p| (p.0, p.1.len() as u64, p.2.len() as u64)).collect();
     for i in 1..parts.len() {
         let (o, old, _) = spans[i];
         if parts[i].3.is_empty() && spans.iter().enumerate().any(|(j, q)| j != i && q.0 < o + old && o < q.0 + q.2) {
-            parts[i].3.push(o);
+            parts[i].3 = own[i].clone();
+        }
+        let inside = own.iter().enumerate().filter(|(j, _)| *j != i).flat_map(|(_, s)| s).filter(|s| **s > o && **s < o + old).min();
+        if let Some(s) = inside {
+            parts[i].3 = own[i].clone();
+            parts[i].1.truncate((s - o).max(16) as usize);
         }
     }
-    parts[1..].sort_by_key(|p| p.0);
+    let mut all: Vec<(Part, Vec<u64>)> = std::mem::take(parts).into_iter().zip(own).collect();
+    all[1..].sort_by_key(|p| p.0 .0);
+    // every read of every part, as the loader answers it: the last part that answers wins
+    for (i, (p, reads)) in all.iter().enumerate() {
+        for (k, at) in reads.iter().enumerate() {
+            let end = reads.get(k + 1).copied().unwrap_or(p.0 + p.2.len() as u64);
+            let answers = |q: &Part| q.3.is_empty() || q.3.contains(at) || (q.1.len() > 16 && *at > q.0 && *at < q.0 + q.1.len() as u64);
+            ensure!(answers(p), "a part does not answer one of its own reads");
+            for (j, (q, _)) in all.iter().enumerate() {
+                ensure!(j == i || q.0 >= end || q.0 + q.2.len() as u64 <= *at || !answers(q), "a part covers a read of its neighbour");
+            }
+        }
+    }
+    parts.extend(all.into_iter().map(|p| p.0));
+    Ok(())
 }
 
 /// Joins close parts into one (the loader takes 1024 in all), never across the start of another entry's data.
@@ -241,8 +264,10 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool
     let (toc, placed) = plan_in_place(exe, a, changes)?;
     let file = FileSource(archive.to_path_buf());
     let mut parts: Vec<Part> = vec![(a.base, file.read_at(a.base, toc.len())?, toc, vec![])];
+    let mut own: Vec<Vec<u64>> = vec![vec![]];
     for p in placed {
         let at = a.base + p.offset;
+        own.push(p.starts.iter().map(|s| at + s).collect());
         match p.old_stored {
             Some(o) if p.stored.len() as u64 <= o => {
                 let mut new = p.stored;
@@ -257,7 +282,7 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool
         let l = parts.last().unwrap();
         ensure!(l.0 + l.2.len() as u64 <= a.base + a.len && l.3.len() <= 4096, "a part does not fit its archive");
     }
-    keep_apart(&mut parts);
+    keep_apart(&mut parts, own)?;
     if join {
         parts = join_close(a, &file, parts)?;
     }
@@ -493,7 +518,7 @@ fn not_running() -> Result<()> {
     let o = std::process::Command::new("tasklist").args(["/fo", "csv", "/nh"]).output().context("tasklist")?;
     for l in String::from_utf8_lossy(&o.stdout).to_lowercase().lines() {
         let n = l.trim_start_matches('"');
-        if ["vodka", "victory", "larp"].iter().any(|p| n.starts_with(p)) {
+        if ["vodka", "victory", "larp", "beer"].iter().any(|p| n.starts_with(p)) {
             bail!("ferme le jeu et son lanceur, puis recommence / close the game and its launcher, then retry ({})", n.split('"').next().unwrap_or(""));
         }
     }
@@ -639,7 +664,7 @@ fn run(args: Vec<String>) -> Result<()> {
 }
 
 fn main() {
-    println!("Vrais logos pour les voitures / Real car logos - {}\n", "2.0");
+    println!("Vrais logos pour les voitures / Real car logos - {}\n", env!("CARGO_PKG_VERSION"));
     if let Err(e) = run(std::env::args().skip(1).collect()) {
         println!("\nERREUR / ERROR: {e:#}");
         std::process::exit(1);
