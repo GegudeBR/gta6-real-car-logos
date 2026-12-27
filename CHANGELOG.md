@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.2
+Launchers:
+- New loader made for LMB 0.9, Hustler and Tequila, which read the game files in another way (crash at start on LMB 0.9, original badges and names on Tequila). Tested outside the game only on these three: please tell me how it goes. Thanks to the players who reported it and sent their findings.
+- Room for 256 carswap patches instead of 128. Works together with Welcome to Miami, installed and removed in any order.
+
+Installer, now in English:
+- If your game files are not the expected ones, it no longer refuses. It shows what differs and asks "Continue anyway? (y/n)". Yes installs everything that still matches; the rest keeps the original look and is listed at the end.
+- You can give it the launcher's folder: it finds the `mods` folder inside. It also notices a launcher it does not know, when the loader is in use.
+- `Install.bat` and `Uninstall.bat` replace `Installer.bat` and `Desinstaller.bat`.
+
+Badge that flew away:
+- Buick LaCrosse (`willard`): the round badge on the boot no longer slides away from the car. It was attached to the steering wheel instead of the boot lid. Thanks to the player who sent a video.
+- Same check run on all the car models of the mod: the steering wheel badges of the LaCrosse and of the `feroci`, the rear badges of the Diablo (`infernus2`) and the bonnet emblem of the '64 Corvette (`coquette2`) are fixed too.
+
+Steering wheels:
+- The torn or stretched surface around the logo is repaired on 116 steering wheel models: Bronco, Crown Victoria, Suburban, Range Rover, Sprinter, X5, Audi RS 7, Jaguar, Firebird, Impala, Camry, Mustang and more.
+- Right logo at the right size: ram's head on the Ram and the '07 Charger, Fratzog on the '70 Challenger, GT-R on the Skyline, Reatta badge, smaller star on the Navigator and bowtie on the '67 C10, Italdesign shield on the Zerouno. The outline of the old logo is gone on the E 63, E 63 S and Mustang.
+
+Names, in the 13 languages:
+- Makers shown on entry: Volkswagen, Rolls-Royce, Hummer, AMC, Fleetwood, Oshkosh, John Deere, Peterbilt. The Riviera is a Buick, the '50 Eight a Mercury.
+- New real names: Infiniti Q45 (`intruder`, it was the Avalon), '98 Toyota Aristo (`feroci`), Ford Transit (`shifter`), Fleetwood Pace Arrow (`journey`), Oshkosh HEMTT (`wastelander`), John Deere 7810 (`tractor2`), Peterbilt 537 and 359, Can-Am Outlaw (`outlaw`).
+
+Badges and lettering:
+- Rear and side badges redone on cars and SUVs, among them: Mercedes GLS and Sprinter (star at the size of its plate), Eclipse, Accord, Civic Type R, F512 M, Zerouno (front shield), Durango, Grand Caravan, Mark VIII, Impala, RC F.
+- Tailgates of the pickups, which still showed the game's name: TOYOTA and TUNDRA, SILVERADO and CHEVROLET ('84 and new Silverado), CHEVROLET on the S-10, Jeep on the Gladiator. TRANSIT and a full Ford oval on the doors of the Transit, C7500 on the Kodiak, gold bowtie on the rental bus, black emblem on the '84 Hilux, clean grille around the bowtie of the Suburban and the '95 Impala, and the bowtie of the Suburban LTZ no longer floats in front of its grille. The damaged boot of the Nova says Nova.
+- Seats, sills, wheels and calipers with the right maker: Bentley, Ferrari, Bugatti, Jaguar and Corvette calipers, Lexus, Infiniti, Mercury and Buick wheel caps.
+- Game names inside: CHEVROLET on the '86 K10 and '84 Silverado, Continental, Corvette, Javelin and Ferrari on the dashboards, Lamborghini, Pininfarina, Chevrolet and Ferrari in the engine bays. The pressed "Vapid" is gone from the sills and dashboards of the Ranchero, '65 Mustang, '70 Challenger, El Camino, F-100 and Cougar.
+- Stickers and liveries: PORSCHE on the 911 and Cayman racing liveries, FIREBIRD, PONTIAC and TRANS AM, BRONCO, Can-Am, FLEETWOOD, SOUTHWIND and Bounder on the motorhomes, OSHKOSH, Peterbilt, John Deere.
+
+Still the game's own: CANIS and CRAWLER BRAWLER painted on two Scrambler liveries, invented sponsors on the racing liveries, the golf cart.
+All this was checked in renders outside the game, not in the game yet.
+
 ## 2.1
 New: liveries of trucks, vans, buses and work vehicles.
 - About 600 more vehicle stickers and liveries now carry real brands, in traffic too: UPS, Amazon, DHL, FedEx, U-Haul, 7-Eleven, Coca-Cola, Sprite, Gatorade, Budweiser, Stella Artois, Lowe's, Target, Wendy's, Del Taco, Goya, Tropicana, Ben & Jerry's, NAPA, Valvoline, Gulf, Sunoco, Greyhound, Telemundo and more. The SCOOP van is now UPS.

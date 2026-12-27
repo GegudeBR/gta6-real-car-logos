@@ -1,6 +1,6 @@
 # Vehicles
 
-173 vehicles show their real name. Three Peterbilt trucks (`phantom3`, `rubble`, `mb210`) have the real badges but keep their game name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.7** the 19 added in 1.7, **2.0** the 7 added or renamed in 1.10.
+179 vehicles show their real name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.7** the 19 added in 1.7, **2.0** the 7 added or renamed in 2.0, **2.2** the 9 added or renamed in 2.2.
 
 ## -
 
@@ -70,6 +70,7 @@
 | Real name | Game model |
 |---|---|
 | Outlander **1.7** | `blast` |
+| Outlaw **2.2** | `outlaw` |
 
 ## Chevrolet
 
@@ -149,6 +150,7 @@
 |---|---|
 | '83 Southwind **2.0** | `moocher` |
 | '95 Bounder **2.0** | `trotter` |
+| '78 Pace Arrow **2.2** | `journey` |
 
 ## Ford
 
@@ -173,7 +175,6 @@
 | F-250 Crew Cab | `sandking_4dr` |
 | F-550 | `guardiantx2` |
 | '55 Fairlane | `stanier55` |
-| LCF | `shifter` |
 | '32 Model B | `hustler` |
 | Monster Truck | `marshall` |
 | '65 Mustang | `dominatorclassic` |
@@ -184,6 +185,7 @@
 | '70 Ranchero | `ganado` |
 | Taurus | `lowline` |
 | Transit | `shuttle` |
+| Transit **2.2** | `shifter` |
 
 ## Harley-Davidson
 
@@ -216,6 +218,7 @@
 | Real name | Game model |
 |---|---|
 | G35 **New** | `fr36` |
+| Q45 **2.2** | `intruder` |
 
 ## Italdesign
 
@@ -236,6 +239,12 @@
 | Gladiator **New** | `kamacho` |
 | Wrangler **New** | `mesa` |
 | '82 CJ-8 Scrambler **2.0** | `crawler` |
+
+## John Deere
+
+| Real name | Game model |
+|---|---|
+| '99 7810 **2.2** | `tractor2` |
 
 ## Kellison
 
@@ -329,6 +338,19 @@
 |---|---|
 | '68 Cutlass 442 **New** | `stallion` |
 
+## Oshkosh
+
+| Real name | Game model |
+|---|---|
+| HEMTT **2.2** | `wastelander` |
+
+## Peterbilt
+
+| Real name | Game model |
+|---|---|
+| 537 **2.2** | `mb210` |
+| 359 **2.2** | `phantom3` |
+
 ## Pininfarina
 
 | Real name | Game model |
@@ -381,14 +403,13 @@
 
 | Real name | Game model |
 |---|---|
-| '98 Camry **2.0** | `feroci` |
-| Avalon | `intruder` |
 | Camry | `asterope2` |
 | '85 Corolla AE86 | `futo` |
 | '84 Hilux | `rebel` |
 | RAV4 | `allander` |
 | Sienna | `vivanite` |
 | Tundra | `contender` |
+| '98 Aristo **2.2** | `feroci` |
 
 ## Vespa
 

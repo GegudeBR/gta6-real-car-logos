@@ -1,10 +1,11 @@
-//! logos-installeur: rebuilds the logo patches from the player's own copy of the game.
+//! logos-installer: rebuilds the logo patches from the player's own copy of the game.
 //! The package (logos.pak) holds only differences: nothing in it can be used without the game's files.
 //!
-//!   logos-installeur [--jeu <folder>] [--mods <folder>] [--oui]     install (asks for what is missing)
-//!   logos-installeur --retour [--mods <folder>] [--oui]             undo
-//!   logos-installeur --fabriquer <game> <logos.pak> <plan.json>...  author: makes the package
-//!   logos-installeur --exporter <game> <logos.pak> <folder>         author: only builds the patches
+//!   logos-installer [--game <folder>] [--mods <folder>] [--yes]    install (asks for what is missing)
+//!   logos-installer --undo [--mods <folder>]                       undo
+//!   logos-installer --fabriquer <game> <logos.pak> <plan.json>...  author: makes the package
+//!   logos-installer --exporter <game> <logos.pak> <folder>         author: only builds the patches
+//! (--jeu, --oui and --retour, the names of before 2.2, still work.)
 //!
 //! The game's files are only read.
 use anyhow::{bail, ensure, Context, Result};
@@ -20,8 +21,8 @@ use vicerpf_core::write::{naming, plan_in_place, Change, InPlace};
 
 const MAGIC: &[u8; 8] = b"LOGOPAK1";
 const DLL: &str = "carswap.dll";
-const SAVE: &str = "logos-sauvegarde";
-const TEMP: &str = "logos-en-cours";
+mod product; // what differs between Real Car Logos and Welcome to Miami
+use product::{NAME, NEEDS, NO_ROOM, PAK, SAVE, TEMP, THINGS};
 
 fn sha(b: &[u8]) -> String {
     Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
@@ -178,7 +179,7 @@ fn named(exe: &Exe, a: &Archive, n: &str) -> (u64, Option<u8>, Option<u32>) {
 }
 fn find<'a>(exe: &Exe, a: &'a Archive, n: &str) -> Result<&'a Entry> {
     let (name, ty, _) = named(exe, a, n);
-    a.entries.iter().find(|e| e.name == name && e.ty == ty).with_context(|| format!("{}: {n} introuvable / not found", a.label))
+    a.entries.iter().find(|e| e.name == name && e.ty == ty).with_context(|| format!("{}: {n} not found", a.label))
 }
 fn nested_of(p: &Value) -> Vec<String> {
     p["nested"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
@@ -314,11 +315,11 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool
 // ---- pictures: replaced where they stand, same length ----
 
 /// The places (where, length) and, one after the other, the new bytes mixed with the game's own (xor).
-fn raw_carpatch(archive: &Path, places: &[(u64, usize)], mixed: &[u8]) -> Result<Vec<u8>> {
+fn raw_carpatch(archive: &Path, flag: u32, places: &[(u64, usize)], mixed: &[u8]) -> Result<Vec<u8>> {
     let size = std::fs::metadata(archive)?.len();
     let file = FileSource(archive.to_path_buf());
     let mut f = b"CARPATCH".to_vec();
-    for v in [2u32, 0, places.len() as u32, 0] {
+    for v in [2u32, flag, places.len() as u32, 0] {
         f.extend_from_slice(&v.to_le_bytes());
     }
     f.extend_from_slice(&size.to_le_bytes());
@@ -339,9 +340,17 @@ fn raw_carpatch(archive: &Path, places: &[(u64, usize)], mixed: &[u8]) -> Result
     Ok(f)
 }
 
+/// A short mark of what the game holds at each place.
+fn place_marks(archive: &Path, places: &[(u64, usize)]) -> Result<Vec<String>> {
+    let file = FileSource(archive.to_path_buf());
+    places.iter().map(|&(at, len)| Ok(sha(&file.read_at(at, len)?)[..16].to_string())).collect()
+}
+
 /// Reads such a patch back: its places and mixed bytes.
-fn raw_parts(b: &[u8]) -> Result<(Vec<(u64, usize)>, Vec<u8>)> {
-    ensure!(b.len() > 32 && &b[..8] == b"CARPATCH" && b[12..16] == [0; 4], "not a patch of pictures");
+fn raw_parts(b: &[u8]) -> Result<(u32, Vec<(u64, usize)>, Vec<u8>)> {
+    ensure!(b.len() > 32 && &b[..8] == b"CARPATCH" && b[8..12] == [2, 0, 0, 0], "not a patch of pictures");
+    let flag = u32::from_le_bytes(b[12..16].try_into()?);
+    ensure!(flag <= 1, "not a patch of pictures");
     let n = u32::from_le_bytes(b[16..20].try_into()?);
     let (mut at, mut places, mut mixed) = (32, Vec::new(), Vec::new());
     for _ in 0..n {
@@ -355,7 +364,7 @@ fn raw_parts(b: &[u8]) -> Result<(Vec<(u64, usize)>, Vec<u8>)> {
         at += 32 + 2 * len;
     }
     ensure!(at == b.len(), "patch too long");
-    Ok((places, mixed))
+    Ok((flag, places, mixed))
 }
 
 // ---- author ----
@@ -370,14 +379,14 @@ fn make(game: &Path, out: &Path, plans: &[String]) -> Result<()> {
         let archive = game.join(text(&plan, "archive")?);
         if let Some(r) = plan["raw"].as_str() {
             let c = std::fs::read(dir.join(r))?;
-            let (places, mixed) = raw_parts(&c)?;
-            ensure!(raw_carpatch(&archive, &places, &mixed)? == c, "{r}: the differences do not give the patch back");
+            let (flag, places, mixed) = raw_parts(&c)?;
+            ensure!(raw_carpatch(&archive, flag, &places, &mixed)? == c, "{r}: the differences do not give the patch back");
             let mut z = ZlibEncoder::new(Vec::new(), Compression::best());
             z.write_all(&mixed)?;
             let z = z.finish()?;
             println!("{}: {} places, {} -> {} bytes", text(&plan, "out")?, places.len(), c.len(), z.len());
             list.push(json!({"archive": plan["archive"], "size": std::fs::metadata(&archive)?.len(), "out": plan["out"], "bytes": c.len(), "sha": sha(&c),
-                "places": places, "entries": [{"at": blob.len(), "len": z.len()}]}));
+                "flag": flag, "places": places, "olds": place_marks(&archive, &places)?, "entries": [{"at": blob.len(), "len": z.len()}]}));
             blob.extend_from_slice(&z);
             continue;
         }
@@ -420,80 +429,152 @@ struct Pack {
     blob: usize,
 }
 fn open_pack(p: &Path) -> Result<Pack> {
-    let data = std::fs::read(p).with_context(|| format!("{} : introuvable, dezippe tout le dossier / unzip the whole folder", p.display()))?;
-    ensure!(data.len() > 16 && &data[..8] == MAGIC, "logos.pak : fichier abime / damaged file");
+    let data = std::fs::read(p).with_context(|| format!("{}: not found, unzip the whole folder", p.display()))?;
+    ensure!(data.len() > 16 && &data[..8] == MAGIC, "the .pak file: damaged file, download the zip again");
     let n = u64::from_le_bytes(data[8..16].try_into()?) as usize;
-    let head = serde_json::from_slice(data.get(16..16usize.saturating_add(n)).context("logos.pak : fichier abime / damaged file")?)?;
+    let head = serde_json::from_slice(data.get(16..16usize.saturating_add(n)).context("the .pak file: damaged file, download the zip again")?)?;
     Ok(Pack { head, data, blob: 16 + n })
 }
 fn patches(p: &Pack) -> Result<&Vec<Value>> {
-    p.head["patches"].as_array().context("logos.pak : fichier abime / damaged file")
+    p.head["patches"].as_array().context("the .pak file: damaged file, download the zip again")
 }
 
-const VERSION: &str = "ce n'est pas la version du jeu prevue (Xbox 1.0.2.1) / not the supported game version";
-
-const NO_ROOM: &str = "ecriture impossible (il faut 3 Go libres) / cannot write (3 GB free needed)";
 
 fn packed<'a>(pack: &'a Pack, e: &Value) -> Result<&'a [u8]> {
     let at = pack.blob + e["at"].as_u64().context("at")? as usize;
-    pack.data.get(at..at + e["len"].as_u64().context("len")? as usize).context("logos.pak : fichier abime / damaged file")
+    pack.data.get(at..at + e["len"].as_u64().context("len")? as usize).context("the .pak file: damaged file, download the zip again")
 }
 
-fn check_game(game: &Path, pack: &Pack) -> Result<()> {
-    ensure!(game.join("game_scarlett_master.exe").is_file(), "{} : pas le dossier du jeu (game_scarlett_master.exe absent) / not the game folder", game.display());
+/// The game's folder; the archives whose size is not the expected one (or that are missing).
+fn check_game(game: &Path, pack: &Pack) -> Result<Vec<String>> {
+    ensure!(game.join("game_scarlett_master.exe").is_file(), "{}: not the game folder (no game_scarlett_master.exe in it)", game.display());
+    let mut odd: Vec<String> = Vec::new();
     for p in patches(pack)? {
-        let f = game.join(text(p, "archive")?);
-        let n = std::fs::metadata(&f).with_context(|| format!("{} introuvable / not found", f.display()))?.len();
-        ensure!(Some(n) == p["size"].as_u64(), "{} : {VERSION}", f.display());
+        let n = text(p, "archive")?;
+        let what = match std::fs::metadata(game.join(n)) {
+            Ok(m) if Some(m.len()) == p["size"].as_u64() => continue,
+            Ok(m) => format!("{n}: {} bytes, {} expected", m.len(), p["size"]),
+            Err(_) => format!("{n}: not found"),
+        };
+        if !odd.contains(&what) {
+            odd.push(what);
+        }
     }
-    Ok(())
+    Ok(odd)
 }
 
-fn build_all(game: &Path, pack: &Pack, to: &Path) -> Result<()> {
-    let exe = Exe::load(&game.join("game_scarlett_master.exe"))?;
-    let list = patches(pack)?;
-    for (k, p) in list.iter().enumerate() {
-        let out = text(p, "out")?;
-        ensure!(Path::new(out).components().count() == 1 && out.ends_with(".carpatch"), "logos.pak : nom refuse / bad name");
-        println!("  [{}/{}] {out}", k + 1, list.len());
-        let archive = game.join(text(p, "archive")?);
-        if !p["places"].is_null() {
-            let places: Vec<(u64, usize)> = serde_json::from_value(p["places"].clone())?;
-            let mut d = Vec::new();
-            ZlibDecoder::new(packed(pack, &p["entries"][0])?).read_to_end(&mut d)?;
-            let c = raw_carpatch(&archive, &places, &d)?;
-            ensure!(sha(&c) == text(p, "sha")?, "{out} : {VERSION}");
-            std::fs::write(to.join(out), &c).with_context(|| format!("{out} : {NO_ROOM}"))?;
+/// Builds one patch. Not the expected game files: an error, or with `loose` what still matches (None: nothing does).
+/// The offsets, sizes and original bytes always come from the player's own archive, so what is built fits it.
+fn build_one(exe: &Exe, game: &Path, pack: &Pack, p: &Value, loose: bool, left: &mut Vec<String>) -> Result<Option<Vec<u8>>> {
+    let out = text(p, "out")?;
+    let archive = game.join(text(p, "archive")?);
+    if !p["places"].is_null() {
+        let mut places: Vec<(u64, usize)> = serde_json::from_value(p["places"].clone())?;
+        let mut d = Vec::new();
+        ZlibDecoder::new(packed(pack, &p["entries"][0])?).read_to_end(&mut d)?;
+        if loose {
+            let size = std::fs::metadata(&archive)?.len();
+            let marks: Vec<String> = serde_json::from_value(p["olds"].clone())?;
+            ensure!(marks.len() == places.len(), "the .pak file: damaged file, download the zip again");
+            let (mut kept, mut mixed, mut used) = (Vec::new(), Vec::new(), 0);
+            for (&(at, len), mark) in places.iter().zip(&marks) {
+                let m = d.get(used..used + len).context("pictures cut short")?;
+                used += len;
+                if at + len as u64 <= size && place_marks(&archive, &[(at, len)])?[0] == *mark {
+                    kept.push((at, len));
+                    mixed.extend_from_slice(m);
+                }
+            }
+            if kept.len() < places.len() {
+                left.push(format!("{out}: {} of {} pictures", places.len() - kept.len(), places.len()));
+            }
+            if kept.is_empty() {
+                return Ok(None);
+            }
+            (places, d) = (kept, mixed);
+        }
+        let flag = p["flag"].as_u64().unwrap_or(0) as u32;
+        ensure!(flag <= 1, "the .pak file: damaged file, download the zip again");
+        let c = raw_carpatch(&archive, flag, &places, &d)?;
+        ensure!(loose || sha(&c) == text(p, "sha")?, "not the expected game files");
+        return Ok(Some(c));
+    }
+    let a = descend(exe, Archive::open(exe, &archive)?, &nested_of(p))?;
+    let (mut items, mut other) = (Vec::new(), 0);
+    let entries = p["entries"].as_array().context("no entries")?;
+    for e in entries {
+        let name = text(e, "name")?;
+        let old = find(exe, &a, name).and_then(|x| a.read(exe, x));
+        let known = matches!(&old, Ok(b) if sha(b) == text(e, "old")?);
+        if !known {
+            ensure!(loose, "{name}: {}", old.err().map_or("not the expected game file".to_string(), |x| format!("{x:#}")));
+            other += 1;
             continue;
         }
-        let a = descend(&exe, Archive::open(&exe, &archive)?, &nested_of(p))?;
-        let mut items = Vec::new();
-        for e in p["entries"].as_array().context("no entries")? {
-            let name = text(e, "name")?;
-            let old = a.read(&exe, find(&exe, &a, name)?)?;
-            ensure!(sha(&old) == text(e, "old")?, "{name} : {VERSION}");
-            let mut d = Vec::new();
-            ZlibDecoder::new(packed(pack, e)?).read_to_end(&mut d)?;
-            let new = patch(&old, &d)?;
-            ensure!(sha(&new) == text(e, "new")?, "{name} : resultat inattendu / unexpected result");
-            items.push(Item { name: name.into(), bytes: new, virt: e["virt"].as_u64() });
-        }
-        let c = carpatch(&exe, &archive, &a, items, p["join"] == true)?;
-        ensure!(sha(&c) == text(p, "sha")?, "{out} : resultat inattendu / unexpected result");
-        std::fs::write(to.join(out), &c).with_context(|| format!("{out} : {NO_ROOM}"))?;
+        let mut d = Vec::new();
+        ZlibDecoder::new(packed(pack, e)?).read_to_end(&mut d)?;
+        let new = patch(&old?, &d)?;
+        ensure!(sha(&new) == text(e, "new")?, "{name}: unexpected result");
+        items.push(Item { name: name.into(), bytes: new, virt: e["virt"].as_u64() });
     }
-    Ok(())
+    if other > 0 {
+        left.push(format!("{out}: {other} of {} files", entries.len()));
+    }
+    if items.is_empty() {
+        return Ok(None);
+    }
+    let c = carpatch(exe, &archive, &a, items, p["join"] == true)?;
+    ensure!(loose || sha(&c) == text(p, "sha")?, "unexpected result");
+    Ok(Some(c))
+}
+
+/// Builds every patch in `to`; the names of those made. `go_on` is asked once, at the first game file that is not the
+/// expected one: no stops everything, yes leaves out what does not match.
+fn build_all(game: &Path, pack: &Pack, to: &Path, mut loose: bool, go_on: &dyn Fn(&str) -> Result<bool>) -> Result<(Vec<String>, Vec<String>)> {
+    let exe = Exe::load(&game.join("game_scarlett_master.exe"))?;
+    let list = patches(pack)?;
+    let (mut made, mut left) = (Vec::new(), Vec::new());
+    for (k, p) in list.iter().enumerate() {
+        let out = text(p, "out")?;
+        ensure!(Path::new(out).components().count() == 1 && out.ends_with(".carpatch"), "the .pak file: bad name");
+        println!("  [{}/{}] {out}", k + 1, list.len());
+        // read again before giving up: an unstable computer fails at random
+        let mut r = build_one(&exe, game, pack, p, false, &mut left);
+        for _ in 0..2 {
+            if r.is_ok() {
+                break;
+            }
+            r = build_one(&exe, game, pack, p, false, &mut left);
+        }
+        if let Err(e) = r {
+            if !loose {
+                ensure!(go_on(&format!("{out}: {e:#}"))?, "cancelled, nothing was changed");
+                loose = true;
+            }
+            r = build_one(&exe, game, pack, p, true, &mut left);
+        }
+        match r {
+            Ok(Some(c)) => {
+                std::fs::write(to.join(out), &c).with_context(|| format!("{out}: {NO_ROOM}"))?;
+                made.push(out.to_string());
+            }
+            Ok(None) => {}
+            Err(e) => left.push(format!("{out}: all of it ({e:#})")),
+        }
+    }
+    ensure!(!made.is_empty(), "none of the game's files match: this mod is made for the Xbox version 1.0.2.1");
+    Ok((made, left))
 }
 
 fn ask(q: &str) -> Result<String> {
     print!("{q}\n> ");
     std::io::stdout().flush()?;
     let mut s = String::new();
-    ensure!(std::io::stdin().read_line(&mut s)? > 0, "pas de reponse / no answer");
+    ensure!(std::io::stdin().read_line(&mut s)? > 0, "no answer");
     Ok(s.trim().trim_matches('"').trim().to_string())
 }
 fn yes(q: &str) -> Result<bool> {
-    Ok(matches!(ask(q)?.to_lowercase().as_str(), "o" | "oui" | "y" | "yes"))
+    Ok(matches!(ask(q)?.to_lowercase().as_str(), "y" | "yes" | "o" | "oui"))
 }
 
 fn mods_folder(given: Option<String>) -> Result<PathBuf> {
@@ -502,27 +583,50 @@ fn mods_folder(given: Option<String>) -> Result<PathBuf> {
         None => {
             let found: Vec<PathBuf> = std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("VIctorySuspect").join("mods")).into_iter().filter(|p| p.is_dir()).collect();
             match found.first() {
-                Some(p) if yes(&format!("\nDossier mods trouve : {}\nL'utiliser ? / Use this mods folder? (o/n, y/n)", p.display()))? => p.clone(),
-                _ => PathBuf::from(ask("\nColle le chemin de ton dossier mods / Paste the path of your mods folder:")?),
+                Some(p) if yes(&format!("\nMods folder found: {}\nUse it? (y/n)", p.display()))? => p.clone(),
+                _ => PathBuf::from(ask("\nPaste the path of your mods folder:")?),
             }
         }
     };
-    ensure!(m.is_dir(), "{} : ce dossier n'existe pas / no such folder", m.display());
+    ensure!(m.is_dir(), "{}: no such folder", m.display());
+    // the launcher's own folder was given
+    let inside = m.join("mods");
+    if !m.file_name().is_some_and(|n| n.eq_ignore_ascii_case("mods")) && inside.is_dir() {
+        return Ok(inside);
+    }
     Ok(m)
 }
 
-fn not_running() -> Result<()> {
+fn not_running(mods: &Path) -> Result<()> {
     if cfg!(feature = "essai") {
         return Ok(());
     }
     let o = std::process::Command::new("tasklist").args(["/fo", "csv", "/nh"]).output().context("tasklist")?;
     for l in String::from_utf8_lossy(&o.stdout).to_lowercase().lines() {
         let n = l.trim_start_matches('"');
-        if ["vodka", "victory", "larp", "beer"].iter().any(|p| n.starts_with(p)) {
-            bail!("ferme le jeu et son lanceur, puis recommence / close the game and its launcher, then retry ({})", n.split('"').next().unwrap_or(""));
+        if ["vodka", "victory", "larp", "lmb", "beer", "hustler", "tequila", "bandaid", "darner"].iter().any(|p| n.starts_with(p)) {
+            bail!("close the game and its launcher, then try again ({} is running)", n.split('"').next().unwrap_or(""));
         }
     }
+    // whatever the launcher is called: a library in use cannot be opened for writing
+    if let Err(e) = std::fs::OpenOptions::new().write(true).open(mods.join(DLL)) {
+        ensure!(e.raw_os_error() != Some(32), "close the game and its launcher, then try again ({DLL} is in use)");
+    }
     Ok(())
+}
+
+/// The patches in the folder that are not in `ours`.
+fn other_patches(car: &Path, ours: &[&str]) -> Result<Vec<String>> {
+    let mut others = Vec::new();
+    if car.is_dir() {
+        for e in std::fs::read_dir(car)? {
+            let n = e?.file_name().to_string_lossy().into_owned();
+            if n.to_lowercase().ends_with(".carpatch") && !ours.iter().any(|o| o.eq_ignore_ascii_case(&n)) {
+                others.push(n);
+            }
+        }
+    }
+    Ok(others)
 }
 
 /// Puts back what `save` holds and takes away the files it lists as ours.
@@ -536,20 +640,28 @@ fn undo(mods: &Path) -> Result<bool> {
     let list: Value = serde_json::from_slice(&std::fs::read(&lp)?)?;
     let files = list["files"].as_array().context("liste.json")?;
     let place = |n: &str| if n == DLL { mods.join(n) } else { car.join(n) };
+    let ours: Vec<&str> = files.iter().map(|f| text(f, "name")).collect::<Result<_>>()?;
+    let others = other_patches(&car, &ours)?;
+    // another mod came after this one and uses the same loader: it stays
+    let shared = others.iter().any(|o| !list["others"].as_array().is_some_and(|k| k.iter().any(|k| k.as_str() == Some(o))));
     for f in files {
         let n = text(f, "name")?;
         ensure!(Path::new(n).components().count() == 1 && (n == DLL || n.ends_with(".carpatch")), "liste.json");
         if f["saved"].as_bool() == Some(true) {
-            ensure!(save.join(n).is_file() || !place(n).is_file() || sha_file(&place(n))? != text(f, "sha")?, "{n} : sauvegarde absente / backup missing");
+            ensure!(save.join(n).is_file() || !place(n).is_file() || sha_file(&place(n))? != text(f, "sha")?, "{n}: backup missing");
         }
     }
     for f in files {
         let (n, saved) = (text(f, "name")?, f["saved"].as_bool() == Some(true));
         let p = place(n);
+        if n == DLL && shared && p.is_file() {
+            let _ = std::fs::remove_file(save.join(n));
+            continue;
+        }
         // a file that someone changed since is not ours any more
         if p.is_file() && sha_file(&p)? != text(f, "sha")? {
             if !saved || save.join(n).is_file() {
-                println!("  {n} : modifie depuis, laisse tel quel / changed since, left alone");
+                println!("  {n}: changed since, left alone");
             }
             continue;
         }
@@ -562,6 +674,11 @@ fn undo(mods: &Path) -> Result<bool> {
             std::fs::remove_file(&p)?;
         }
     }
+    // the loader of a mod that is gone, left for this one: nobody needs it any more
+    let dll = place(DLL);
+    if !ours.contains(&DLL) && other_patches(&car, &[])?.is_empty() && dll.is_file() && list["dll"].as_str() == Some(&sha_file(&dll)?) {
+        std::fs::remove_file(&dll)?;
+    }
     std::fs::remove_file(&lp)?;
     let _ = std::fs::remove_dir(&save); // only when empty
     let _ = std::fs::remove_dir(&car);
@@ -570,61 +687,72 @@ fn undo(mods: &Path) -> Result<bool> {
 
 fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()> {
     let here = std::env::current_exe()?.parent().context("no folder")?.to_path_buf();
-    let pack = open_pack(&here.join("logos.pak"))?;
+    let pack = open_pack(&here.join(PAK))?;
     let dll = here.join(DLL);
-    ensure!(dll.is_file(), "{DLL} absent : dezippe tout le dossier / unzip the whole folder");
+    ensure!(dll.is_file(), "{DLL} is missing: unzip the whole folder");
     let game = PathBuf::from(match game {
         Some(g) => g,
-        None => ask("Colle le chemin du dossier du jeu (celui de game_scarlett_master.exe) /\nPaste the path of the game folder (the one with game_scarlett_master.exe):")?,
+        None => ask("Paste the path of the game folder (the one with game_scarlett_master.exe):")?,
     });
-    check_game(&game, &pack)?;
+    let odd = check_game(&game, &pack)?;
+    let go_on = |what: &str| -> Result<bool> {
+        println!("\nWARNING: your game files are not the ones this mod was made for (Xbox version 1.0.2.1).\n  {what}");
+        println!("This happens with another game version, or files changed by another mod.");
+        println!("You can continue: everything that still matches is installed, the rest keeps its original look.");
+        println!("Your game files are never changed, and Uninstall.bat removes the mod.");
+        Ok(sure || yes("Continue anyway? (y/n)")?)
+    };
+    if !odd.is_empty() {
+        ensure!(go_on(&odd.join("\n  "))?, "cancelled, nothing was changed");
+    }
     let mods = mods_folder(mods)?;
-    not_running()?;
+    not_running(&mods)?;
     let car = mods.join("carswap");
     let ours: Vec<&str> = patches(&pack)?.iter().map(|p| text(p, "out")).collect::<Result<_>>()?;
-    let mut others = Vec::new();
-    if car.is_dir() {
-        for e in std::fs::read_dir(&car)? {
-            let n = e?.file_name().to_string_lossy().into_owned();
-            if n.to_lowercase().ends_with(".carpatch") && !ours.iter().any(|o| o.eq_ignore_ascii_case(&n)) {
-                others.push(n);
-            }
-        }
-    }
+    let others = other_patches(&car, &ours)?;
     if !others.is_empty() {
-        println!("\nATTENTION : d'autres patchs carswap sont deja la : {}\nS'ils touchent les memes voitures, une partie des logos ou de ces mods ne marchera pas.\nWARNING: other carswap patches are already there; those changing the same cars will conflict.", others.join(", "));
-        ensure!(sure || yes("Continuer ? / Continue? (o/n, y/n)")?, "annule / cancelled");
+        println!("\nWARNING: other carswap patches are already there: {}\nIf they change the same {THINGS}, some of them will not work.\n(Real Car Logos and Welcome to Miami are made to work together: continue.)", others.join(", "));
+        ensure!(sure || yes("Continue? (y/n)")?, "cancelled, nothing was changed");
     }
-    println!("\nFabrication a partir de ton jeu, quelques minutes (3 Go libres necessaires) /\nBuilding from your game, a few minutes (3 GB free needed)...");
+    println!("\nBuilding from your game ({NEEDS})...");
     let temp = car.join(TEMP);
     std::fs::create_dir_all(&temp)?;
-    let r = build_all(&game, &pack, &temp).and_then(|_| {
+    let r = build_all(&game, &pack, &temp, !odd.is_empty(), &go_on).and_then(|(made, left)| {
         std::fs::copy(&dll, temp.join(DLL))?;
-        not_running()?;
+        not_running(&mods)?;
         undo(&mods)?; // a former install of this mod: back to what was there before it
         let save = car.join(SAVE);
         std::fs::create_dir_all(&save)?;
         let mut files = Vec::new();
-        let names: Vec<&str> = ours.iter().copied().chain([DLL]).collect();
+        // the same loader already there (put by the other mod): left to its owner
+        let dll_same = mods.join(DLL).is_file() && sha_file(&mods.join(DLL))? == sha_file(&temp.join(DLL))?;
+        let names: Vec<&str> = made.iter().map(String::as_str).chain(if dll_same { None } else { Some(DLL) }).collect();
         let place = |n: &str| if n == DLL { mods.join(n) } else { car.join(n) };
         for n in &names {
             files.push(json!({"name": n, "sha": sha_file(&temp.join(n))?, "saved": place(n).is_file()}));
         }
-        std::fs::write(save.join("liste.json"), serde_json::to_vec_pretty(&json!({ "files": files }))?)?;
+        std::fs::write(save.join("liste.json"), serde_json::to_vec_pretty(&json!({ "files": files, "others": others, "dll": sha_file(&temp.join(DLL))? }))?)?;
         for n in &names {
             if place(n).is_file() {
                 std::fs::rename(place(n), save.join(n))?;
             }
             std::fs::rename(temp.join(n), place(n))?;
         }
-        Ok(())
+        Ok((made.len(), left))
     });
     let _ = std::fs::remove_dir_all(&temp);
     if r.is_err() {
         let _ = std::fs::remove_dir(&car); // only when empty
     }
-    r?;
-    println!("\nInstalle dans / Installed in {}\nPour enlever : Desinstaller.bat / To remove: Desinstaller.bat", mods.display());
+    let (made, left) = r?;
+    println!("\nInstalled in {} ({made} of {} patches)", mods.display(), ours.len());
+    if !left.is_empty() {
+        println!("\nLeft out, because your game files are different there (the original stays):");
+        for l in &left {
+            println!("  {l}");
+        }
+    }
+    println!("\nTo remove the mod: Uninstall.bat");
     Ok(())
 }
 
@@ -637,8 +765,8 @@ fn run(args: Vec<String>) -> Result<()> {
         Some("--exporter") => {
             ensure!(args.len() == 4, "--exporter <game> <logos.pak> <folder>");
             let pack = open_pack(Path::new(&args[2]))?;
-            check_game(Path::new(&args[1]), &pack)?;
-            return build_all(Path::new(&args[1]), &pack, Path::new(&args[3]));
+            ensure!(check_game(Path::new(&args[1]), &pack)?.is_empty(), "not the expected game files");
+            return build_all(Path::new(&args[1]), &pack, Path::new(&args[3]), false, &|what| bail!("{what}")).map(|_| ());
         }
         _ => {}
     }
@@ -646,27 +774,27 @@ fn run(args: Vec<String>) -> Result<()> {
     let mut it = args.into_iter();
     while let Some(a) = it.next() {
         match a.as_str() {
-            "--jeu" => game = Some(it.next().context("--jeu <folder>")?),
+            "--game" | "--jeu" => game = Some(it.next().context("--game <folder>")?),
             "--mods" => mods = Some(it.next().context("--mods <folder>")?),
-            "--retour" => back = true,
-            "--oui" => sure = true,
-            _ => bail!("option inconnue / unknown option: {a}"),
+            "--undo" | "--retour" => back = true,
+            "--yes" | "--oui" => sure = true,
+            _ => bail!("unknown option: {a}"),
         }
     }
     if back {
         let mods = mods_folder(mods)?;
-        not_running()?;
-        ensure!(undo(&mods)?, "ce mod n'est pas installe la / this mod is not installed there");
-        println!("\nEnleve, tout est comme avant / Removed, everything is as before");
+        not_running(&mods)?;
+        ensure!(undo(&mods)?, "this mod is not installed there");
+        println!("\nRemoved, everything is as before");
         return Ok(());
     }
     install(game, mods, sure)
 }
 
 fn main() {
-    println!("Vrais logos pour les voitures / Real car logos - {}\n", env!("CARGO_PKG_VERSION"));
+    println!("{NAME} {}\n", env!("CARGO_PKG_VERSION"));
     if let Err(e) = run(std::env::args().skip(1).collect()) {
-        println!("\nERREUR / ERROR: {e:#}");
+        println!("\nERROR: {e:#}");
         std::process::exit(1);
     }
 }

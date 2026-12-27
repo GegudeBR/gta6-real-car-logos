@@ -2,7 +2,7 @@
 
 ## ➡️ [Download the mod](https://github.com/robin00795/gta6-real-car-logos/releases/latest)
 
-Take `Vrais-Logos-Voitures-2.1.zip`. The green "Code" button only gives the source code, which does not install.
+Take `Vrais-Logos-Voitures-2.2.zip`. The green "Code" button only gives the source code, which does not install.
 
 Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
 Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
@@ -16,7 +16,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 - Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes, Cadillac, Rolls-Royce and more. Traffic cars wear them too.
 - Real badges on 148 steering wheels, and real names or logos on wheels, brake calipers, seats and moulded texts.
 - Motorbikes and quads too: Ducati, BMW, Honda, Yamaha, KTM, Suzuki, Harley-Davidson, Vespa and Can-Am, on every livery.
-- 173 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
+- 179 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
 - No game file is modified: the changes are applied in memory.
 
 ## Screenshots
@@ -27,6 +27,16 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 | ![Harley-Davidson tank badge](docs/images/harley-davidson-tank.jpg) | ![Chrysler 300C](docs/images/chrysler-300c-rear.jpg) |
 | ![Mercedes-AMG](docs/images/mercedes-amg-rear.jpg) | ![Range Rover Sport](docs/images/range-rover-sport-rear.jpg) |
 | ![Chrysler 300C steering wheel](docs/images/chrysler-300c-steering-wheel.jpg) | |
+
+## What's new in 2.2
+
+- **More launchers:** new loader made for LMB 0.9, Hustler and Tequila (tested outside the game only so far).
+- **Installer in English**, which asks "Continue anyway?" instead of refusing when your game files differ.
+- **Steering wheels repaired** on 116 models, with the right logo at the right size.
+- **More real names:** Volkswagen, Rolls-Royce, Hummer, AMC, Fleetwood, Oshkosh, John Deere and Peterbilt show on entry.
+- **Badges, dashboards, engine bays, sills, stickers and liveries** redone after players' reports. The badge of the LaCrosse no longer flies away.
+
+Full list in the [changelog](CHANGELOG.md).
 
 ## What's new in 2.1
 
@@ -48,8 +58,8 @@ Pictures by the tester. They show the tester's proposal; in 2.0 a few parts stay
 
 ## You need
 
-- the game, Xbox version 1.0.2.1 exactly;
-- a launcher that loads the `.dll` files of its `mods` folder: VIctory Suspect, VIctory, Vodka, Larp, Bandaid, LMB or BEER (another launcher of this kind may work too);
+- the game, Xbox version 1.0.2.1. With another version or changed game files, the installer tells you what differs and asks if you want to continue;
+- a launcher that loads the `.dll` files of its `mods` folder: VIctory Suspect, VIctory, Vodka, Larp, Bandaid, LMB, BEER, Hustler or Tequila (another launcher of this kind may work too). LMB 0.9, Hustler and Tequila were only tested outside the game;
 - about 3 GB free on the drive of the `mods` folder.
 
 ## Install
@@ -57,18 +67,18 @@ Pictures by the tester. They show the tester's proposal; in 2.0 a few parts stay
 1. Download the zip from the [Releases page](https://github.com/robin00795/gta6-real-car-logos/releases/latest) (not the green "Code" button, which only gives the sources).
 2. Close the game and its launcher.
 3. Unzip the folder somewhere, but not in the `mods` folder.
-4. Run `Installer.bat`. Give the game folder (the one with `game_scarlett_master.exe`), then the `mods` folder.
+4. Run `Install.bat`. Give the game folder (the one with `game_scarlett_master.exe`), then the `mods` folder.
 
 The installer builds the patches from your own copy of the game. It takes a few minutes.
 
 To update from an older version, do the same: the installer replaces it.
 
-To remove the mod, run `Desinstaller.bat`.
+To remove the mod, run `Uninstall.bat`.
 
 ## Known limits
 
 - Some damaged panels go back to the old badge after a crash.
-- Most trucks and motorhomes keep their game badge and name, even with a real livery (badges done: the three Peterbilt trucks, the Mitsubishi Canter, the Fleetwood Southwind and Bounder, the Lenco BearCat).
+- Most trucks and motorhomes keep their game badge and name, even with a real livery (badges done: Peterbilt, Mitsubishi Canter, Fleetwood motorhomes, Oshkosh HEMTT, Lenco BearCat).
 - Some launchers (VIctory Suspect, LMB, BEER) keep a cache of the game files, in a folder named `dstorage` (for VIctory Suspect, inside the folder named in `cache-folder.txt` next to the launcher). After installing or updating, close the game and empty that `dstorage` folder, or old badges can show from afar and parts of some cars can vanish.
 - A few cars still have an old model name somewhere.
 - Seen from far away, a car may keep the old, very simplified text.
@@ -99,7 +109,9 @@ Names and logos belong to their owners.
 ## Version française
 
 Remplace les logos fictifs des voitures par ceux des vraies marques, y compris dans la circulation.
-173 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
+179 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
+
+Nouveautés de la 2.2 : chargeur prévu pour LMB 0.9, Hustler et Tequila (essayé hors du jeu seulement), installeur en anglais qui demande s'il faut continuer quand les fichiers du jeu diffèrent, volants réparés, vrais noms Volkswagen, Rolls-Royce et autres, beaucoup de badges, intérieurs et livrées refaits.
 
 Nouveautés de la 2.1 : vraies livrées sur les camions, fourgons, bus et engins (UPS, Amazon, DHL, FedEx, U-Haul, Coca-Cola…). Les pièces qui disparaissaient sur certaines voitures (trappe à essence, garnitures, intérieur) sont corrigées.
 
@@ -108,6 +120,6 @@ Nouveautés de la 2.0 : badges refaits avec l'aide d'un testeur, voir les [planc
 1. Télécharge le zip dans la [page Releases](https://github.com/robin00795/gta6-real-car-logos/releases/latest) (pas le bouton vert « Code »).
 2. Ferme le jeu et son lanceur.
 3. Dézippe le dossier ailleurs que dans `mods`.
-4. Lance `Installer.bat`, puis donne le dossier du jeu et le dossier `mods`.
+4. Lance `Install.bat`, puis donne le dossier du jeu et le dossier `mods`.
 
-Pour enlever le mod : `Desinstaller.bat`. Les détails sont dans [LISEZMOI.txt](paquet/LISEZMOI.txt).
+Pour enlever le mod : `Uninstall.bat`. Les détails sont dans [README.txt](paquet/README.txt).

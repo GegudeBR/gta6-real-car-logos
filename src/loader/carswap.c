@@ -14,6 +14,9 @@
  * patch that changes a table says so, and only then that check is switched off, in memory, as vicerpf's
  * mod loader does. For offline play only.
  *
+ * Launchers with native DirectStorage (Larp More Better 0.9) have the game's compressed data read by Microsoft's library,
+ * which never shows it here: its requests for a patched part are pointed at the same bytes of the .carpatch file.
+ *
  * A patch is used whole or not at all: the archive must have the exact size the patch was made for,
  * every part must hold the original bytes (checked once, at the first read that meets the patch), and
  * the signature check must be off if it has to be. So a patch for another version of the game does nothing.
@@ -30,9 +33,9 @@
 #define PSAPI_VERSION 2 /* kernel32's own K32 functions */
 #include <psapi.h>
 
-#define MAX_PATCHES 128
+#define MAX_PATCHES 256
 #ifndef MAX_PARTS
-#define MAX_PARTS 8192
+#define MAX_PARTS 16384
 #endif
 #define NEEDS_UNSIGNED 1u
 
@@ -41,6 +44,9 @@ typedef struct {
     uint64_t archive_size;
     uint32_t flags;
     int first, count;
+    const uint8_t *data; /* the whole file, as read */
+    wchar_t path[MAX_PATH + 300];
+    void *streamed; /* the same file, opened by DirectStorage */
     volatile LONG state; /* 0 not checked yet, 1 in use, 2 refused */
 } Patch;
 
@@ -63,6 +69,7 @@ static ReadFn g_read;
 static FILE *g_log;
 static CRITICAL_SECTION g_lock;
 static volatile LONG g_unsigned_ok, g_pending;
+static __declspec(thread) int t_not_ours; /* DirectStorage itself is reading: its requests were seen to before */
 static volatile LONG g_sheet_read; /* a part of the cars' sheets was given since the last look through memory */
 static const Patch *g_sheets;      /* peugeot205_fiches.carpatch */
 static wchar_t g_colour_file[MAX_PATH + 300];
@@ -122,15 +129,27 @@ static int usable(HANDLE file, Patch *p) {
     return p->state == 1;
 }
 
-static int starts_at(const Part *r, uint64_t at) {
-    /* a read that goes on inside an entry which was replaced where it stood (an added one has 16 old bytes) */
-    if (r->old_length > 16 && at > r->offset && at < r->offset + r->old_length) return 1;
+static int is_start(const Part *r, uint64_t at) {
     for (uint32_t i = 0; i < r->start_count; i++) {
         uint64_t s;
         memcpy(&s, r->starts + 8 * i, 8);
         if (s == at) return 1;
     }
     return 0;
+}
+
+/* Whether a part answers a read that begins at `at`. */
+static int answers(const Part *r, uint64_t at) {
+    if (!r->start_count || is_start(r, at)) return 1;
+    /* a read that goes on inside an entry which was replaced where it stood (an added one has 16 old bytes)... */
+    if (r->old_length <= 16 || at <= r->offset || at >= r->offset + r->old_length) return 0;
+    /* ...unless a piece of a neighbour that grew begins right there (found by a player, AlwaysGH) */
+    for (int i = 0; i < g_count; i++) {
+        const Part *o = &g_parts[i];
+        if (o != r && o->start_count && at >= o->offset && at < o->offset + o->new_length &&
+            o->patch->archive_size == r->patch->archive_size && o->patch->state != 2 && is_start(o, at)) return 0;
+    }
+    return 1;
 }
 
 static void swap(HANDLE file, uint8_t *buffer, uint64_t at, uint64_t got) {
@@ -140,7 +159,7 @@ static void swap(HANDLE file, uint8_t *buffer, uint64_t at, uint64_t got) {
         Part *r = &g_parts[i];
         uint64_t from = at > r->offset ? at : r->offset;
         uint64_t to = at + got < r->offset + r->new_length ? at + got : r->offset + r->new_length;
-        if (from >= to || (r->start_count && !starts_at(r, at))) continue;
+        if (from >= to || !answers(r, at)) continue;
         if (size.QuadPart < 0 && !GetFileSizeEx(file, &size)) return;
         if ((uint64_t)size.QuadPart != r->patch->archive_size || !usable(file, r->patch)) continue;
         memcpy(buffer + (from - at), r->new_bytes + (from - r->offset), to - from);
@@ -151,28 +170,52 @@ static void swap(HANDLE file, uint8_t *buffer, uint64_t at, uint64_t got) {
     }
 }
 
+/* Whether this read is for a part, so that its bytes have to be waited for. */
+static int wanted(HANDLE file, uint64_t at, uint64_t length) {
+    LARGE_INTEGER size;
+    size.QuadPart = -1;
+    if (at >= g_last || at + length <= g_first) return 0;
+    for (int i = 0; i < g_count; i++) {
+        const Part *r = &g_parts[i];
+        if (at >= r->offset + r->new_length || at + length <= r->offset) continue;
+        if (size.QuadPart < 0 && !GetFileSizeEx(file, &size)) return 0;
+        if ((uint64_t)size.QuadPart == r->patch->archive_size && r->patch->state != 2 && answers(r, at)) return 1;
+    }
+    return 0;
+}
+
 static NTSTATUS NTAPI read_hook(HANDLE file, HANDLE event, PIO_APC_ROUTINE apc, PVOID ctx, PIO_STATUS_BLOCK io,
                                 PVOID buffer, ULONG length, PLARGE_INTEGER offset, PULONG key) {
+    if (t_not_ours) return g_read(file, event, apc, ctx, io, buffer, length, offset, key);
     /* copied before the call: the caller may reuse it. Without one, the file's own position is used */
     int64_t at = offset ? offset->QuadPart : -1;
-    NTSTATUS status = g_read(file, event, apc, ctx, io, buffer, length, offset, key);
-    if (status == 0x103 && at >= 0 && (uint64_t)at < g_last && (uint64_t)at + length > g_first) {
-        LARGE_INTEGER size; /* still under way: its bytes cannot be swapped here */
-        DWORD error = GetLastError();
-        if (GetFileSizeEx(file, &size) && (uint64_t)size.QuadPart == g_patches[0].archive_size &&
-            InterlockedIncrement(&g_pending) <= 8)
-            say("a read that ends later was left alone (%lu bytes at %lld)", length, (long long)at);
-        SetLastError(error);
-    }
-    if (status != 0 || !io || !buffer || !io->Information) return status;
-    uint64_t got = io->Information;
     DWORD error = GetLastError();
-    if (at < 0) {
-        LARGE_INTEGER zero, now;
-        zero.QuadPart = 0;
-        at = SetFilePointerEx(file, zero, &now, FILE_CURRENT) ? now.QuadPart - (int64_t)got : -1;
+    /* A read that may end later (Tequila) and tells so by an event: it is given one of ours, waited for, and the caller's own
+     * is only set once the bytes are the right ones. */
+    HANDLE ours = event && !apc && io && at >= 0 && wanted(file, (uint64_t)at, length) ? CreateEventW(NULL, TRUE, FALSE, NULL) : NULL;
+    if (ours) ResetEvent(event);
+    SetLastError(error);
+    NTSTATUS status = g_read(file, ours ? ours : event, apc, ctx, io, buffer, length, offset, key);
+    error = GetLastError();
+    if (ours && status == 0x103) {
+        WaitForSingleObject(ours, INFINITE);
+        status = io->Status;
+        if (InterlockedIncrement(&g_pending) == 1) say("reads that end later: waited for");
+    } else if (status == 0x103 && at >= 0 && wanted(file, (uint64_t)at, length) && InterlockedIncrement(&g_pending) <= 8)
+        say("a read that ends later was left alone (%lu bytes at %lld)", length, (long long)at);
+    if (status == 0 && io && buffer && io->Information) {
+        uint64_t got = io->Information;
+        if (at < 0) {
+            LARGE_INTEGER zero, now;
+            zero.QuadPart = 0;
+            at = SetFilePointerEx(file, zero, &now, FILE_CURRENT) ? now.QuadPart - (int64_t)got : -1;
+        }
+        if (at >= 0 && (uint64_t)at < g_last && (uint64_t)at + got > g_first) swap(file, buffer, (uint64_t)at, got);
     }
-    if (at >= 0 && (uint64_t)at < g_last && (uint64_t)at + got > g_first) swap(file, buffer, (uint64_t)at, got);
+    if (ours) {
+        CloseHandle(ours);
+        SetEvent(event);
+    }
     SetLastError(error);
     return status;
 }
@@ -254,6 +297,8 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
         return;
     }
     _snwprintf(p->name, 63, L"%ls", name);
+    _snwprintf(p->path, MAX_PATH + 299, L"%ls", path);
+    p->data = d;
     p->archive_size = archive;
     p->flags = flags;
     p->first = g_count;
@@ -589,6 +634,233 @@ static void start_watch(void *base) {
         }
 }
 
+/* ---- DirectStorage ----
+ *
+ * The launcher asks for its factory once, before any read: DStorageGetFactory is followed from the moment the library is
+ * loaded, and there the .carpatch files are opened and IDStorageQueue::EnqueueRequest is replaced in the queues' class.
+ * (That this is the place to look: found by players of Larp More Better 0.9.) Offsets and slots are those of dstorage.h. */
+typedef struct { void **vt; } Com;
+#define SLOT(o, i, type) ((type)((Com *)(o))->vt[i])
+typedef HRESULT(WINAPI *QueryFn)(void *, const GUID *, void **);
+typedef ULONG(WINAPI *ReleaseFn)(void *);
+typedef HRESULT(WINAPI *FactoryFn)(const GUID *, void **);
+typedef HRESULT(WINAPI *CreateQueueFn)(void *, const void *, const GUID *, void **);
+typedef HRESULT(WINAPI *OpenFileFn)(void *, const wchar_t *, const GUID *, void **);
+typedef HRESULT(WINAPI *FileInfoFn)(void *, BY_HANDLE_FILE_INFORMATION *);
+typedef struct {
+    uint8_t compression, zero[7];
+    uint64_t types; /* bit 0: the source (0: a file); bits 1 to 7: the destination (0: memory) */
+    void *file;
+    uint64_t offset;
+    uint32_t size, pad;
+    uint8_t *to; /* for a destination in memory */
+    uint32_t to_size, pad2;
+    uint8_t rest[24];
+    uint32_t whole, pad3; /* once decompressed */
+    uint64_t tag;
+    const char *name;
+} Request; /* DSTORAGE_REQUEST */
+typedef char request_is_104_bytes[sizeof(Request) == 104 && offsetof(Request, to) == 40 && offsetof(Request, whole) == 80 ? 1 : -1];
+typedef void(WINAPI *EnqueueFn)(void *, const Request *);
+
+static const GUID k_factory = {0x6924ea0c, 0xc3cd, 0x4826, {0xb1, 0x0a, 0xf6, 0x4f, 0x4e, 0xd9, 0x27, 0xc1}};
+static const GUID k_file = {0x5de95e7b, 0x955a, 0x4868, {0xa7, 0x3c, 0x24, 0x3b, 0x29, 0xf4, 0xb8, 0xda}};
+static const GUID k_queues[4] = {{0xcfdbd83f, 0x9e06, 0x4fda, {0x8e, 0xa5, 0x69, 0x04, 0x21, 0x37, 0xf4, 0x9b}},
+                                 {0xdd2f482c, 0x5eff, 0x41e8, {0x9c, 0x9e, 0xd2, 0x37, 0x4b, 0x27, 0x81, 0x28}},
+                                 {0xb1c9d643, 0x3a49, 0x44a2, {0xb4, 0x6f, 0x65, 0x36, 0x49, 0x47, 0x0d, 0x18}},
+                                 {0xdeb54c52, 0xeca8, 0x46b3, {0x82, 0xa7, 0x03, 0x1b, 0x72, 0x26, 0x26, 0x53}}};
+static FactoryFn g_factory;
+static struct { void **vt; EnqueueFn real; } g_queues[4];
+static volatile LONG g_queue_count, g_streaming, g_given, g_missed;
+
+/* The archive behind a file of DirectStorage, opened once more for the check: found again by its number on its volume. */
+static HANDLE open_again(const BY_HANDLE_FILE_INFORMATION *i) {
+    wchar_t volume[MAX_PATH];
+    HANDLE found = INVALID_HANDLE_VALUE, all = FindFirstVolumeW(volume, MAX_PATH);
+    if (all == INVALID_HANDLE_VALUE) return found;
+    do {
+        DWORD serial = 0;
+        if (!GetVolumeInformationW(volume, NULL, 0, &serial, NULL, NULL, NULL, 0) || serial != i->dwVolumeSerialNumber) continue;
+        HANDLE root = CreateFileW(volume, 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+        if (root == INVALID_HANDLE_VALUE) continue;
+        FILE_ID_DESCRIPTOR id = {sizeof id, FileIdType};
+        id.FileId.HighPart = (LONG)i->nFileIndexHigh;
+        id.FileId.LowPart = i->nFileIndexLow;
+        found = OpenFileById(root, &id, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, 0);
+        CloseHandle(root);
+    } while (found == INVALID_HANDLE_VALUE && FindNextVolumeW(all, volume, MAX_PATH));
+    FindVolumeClose(all);
+    return found;
+}
+
+static int usable_streamed(const BY_HANDLE_FILE_INFORMATION *i, Patch *p) {
+    if (p->state) return p->state == 1;
+    HANDLE h = open_again(i);
+    int ok = usable(h, p); /* a handle that is none: "cannot be checked" */
+    if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    return ok;
+}
+
+/* Sends on what the request asks for, patched; 0 when nothing of it is (or can be). */
+static int redirect(void *queue, const Request *q, EnqueueFn real) {
+    uint64_t at = q->offset, end = at + q->size;
+    if (q->types & 1 || !q->file || !q->size || at >= g_last || end <= g_first) return 0;
+    Part *mine[16];
+    BY_HANDLE_FILE_INFORMATION info;
+    uint64_t size = 0;
+    int n = 0, whole = -1;
+    for (int i = 0; i < g_count; i++) {
+        Part *r = &g_parts[i];
+        if (at >= r->offset + r->new_length || end <= r->offset || !answers(r, at)) continue;
+        if (!size) { /* asked each time: a file's address may be used again for another */
+            if (FAILED(SLOT(q->file, 4, FileInfoFn)(q->file, &info))) return 0;
+            size = (uint64_t)info.nFileSizeHigh << 32 | info.nFileSizeLow;
+        }
+        if (size != r->patch->archive_size || !r->patch->streamed || !usable_streamed(&info, r->patch)) continue;
+        if (n == 16) return 0;
+        whole = at >= r->offset && end <= r->offset + r->new_length ? n : -1; /* the last one that answers wins */
+        mine[n++] = r;
+    }
+    if (!n) return 0;
+    Request p = *q;
+    if (whole == n - 1) {
+        Part *r = mine[whole];
+        p.file = r->patch->streamed;
+        p.offset = (uint64_t)(r->new_bytes - r->patch->data) + (at - r->offset);
+        real(queue, &p);
+        if (InterlockedIncrement(&r->hits) <= 8)
+            say("%ls: part %d streamed (%u bytes at +%llu)", r->patch->name, (int)(r - g_parts) - r->patch->first, q->size, (unsigned long long)(at - r->offset));
+        return 1;
+    }
+    if (q->compression || (q->types >> 1 & 0x7F) || q->to_size != q->size || (q->whole && q->whole != q->size)) {
+        if (InterlockedIncrement(&g_missed) <= 8)
+            say("a streamed read only partly patched was left alone (%u bytes at %llu, compression %u)", q->size, (unsigned long long)at, q->compression);
+        return 0;
+    }
+    /* plain bytes: in pieces, each from the last part that has it, or from the archive */
+    while (at < end) {
+        Part *r = NULL;
+        uint64_t to = end;
+        for (int i = 0; i < n; i++) {
+            if (mine[i]->offset > at) to = min(to, mine[i]->offset);
+            else if (at < mine[i]->offset + mine[i]->new_length) r = mine[i], to = min(to, mine[i]->offset + mine[i]->new_length);
+        }
+        p.file = r ? r->patch->streamed : q->file;
+        p.offset = r ? (uint64_t)(r->new_bytes - r->patch->data) + (at - r->offset) : at;
+        p.to = q->to + (at - q->offset);
+        p.size = p.to_size = (uint32_t)(to - at);
+        p.whole = q->whole ? p.size : 0;
+        real(queue, &p);
+        at = to;
+    }
+    return 1;
+}
+
+static void WINAPI enqueue_hook(void *queue, const Request *q) {
+    EnqueueFn real = g_queues[0].real;
+    for (LONG i = 0; i < g_queue_count; i++)
+        if (g_queues[i].vt == ((Com *)queue)->vt) real = g_queues[i].real;
+    DWORD error = GetLastError();
+    int done = q && redirect(queue, q, real);
+    SetLastError(error);
+    if (!done) real(queue, q);
+    else InterlockedIncrement(&g_given);
+}
+
+typedef BOOL(WINAPI *ReadFileFn)(HANDLE, void *, DWORD, DWORD *, OVERLAPPED *);
+static ReadFileFn g_read_file;
+static BOOL WINAPI not_ours(HANDLE file, void *buffer, DWORD length, DWORD *got, OVERLAPPED *o) {
+    t_not_ours++;
+    BOOL ok = g_read_file(file, buffer, length, got, o);
+    t_not_ours--;
+    return ok;
+}
+
+static void *replace_import(HMODULE module, const char *library, const char *name, void *with);
+
+/* Before the launcher has the factory in hand. */
+static void start_streaming(void *any) {
+    void *factory = NULL, *queue = NULL;
+    if (FAILED(SLOT(any, 0, QueryFn)(any, &k_factory, &factory))) return;
+    /* its own reads of the archives, in blocks of its choosing, are left as they are */
+    HMODULE core = GetModuleHandleW(L"dstoragecore.dll");
+    if (core) g_read_file = (ReadFileFn)replace_import(core, NULL, "ReadFile", (void *)not_ours);
+    int opened = 0;
+    for (int i = 0; i < g_patch_count; i++) {
+        HRESULT hr = SLOT(factory, 4, OpenFileFn)(factory, g_patches[i].path, &k_file, &g_patches[i].streamed);
+        if (SUCCEEDED(hr) && g_patches[i].streamed) opened++;
+        else {
+            g_patches[i].streamed = NULL;
+            say("%ls: DirectStorage cannot open it (0x%08lX)", g_patches[i].name, hr);
+        }
+    }
+    /* a queue of ours, only for the table of functions of its class */
+    struct { uint64_t source; uint16_t capacity; int8_t priority; const char *name; void *device; } d = {0, 128, 0, NULL, NULL};
+    HRESULT hr = SLOT(factory, 3, CreateQueueFn)(factory, &d, &k_queues[0], &queue);
+    for (int i = 0; SUCCEEDED(hr) && queue && i < 4; i++) {
+        void *q = NULL;
+        if (FAILED(SLOT(queue, 0, QueryFn)(queue, &k_queues[i], &q)) || !q) continue;
+        void **vt = ((Com *)q)->vt;
+        int known = 0;
+        for (LONG k = 0; k < g_queue_count; k++) known |= g_queues[k].vt == vt;
+        DWORD old;
+        if (!known && VirtualProtect(&vt[3], sizeof *vt, PAGE_READWRITE, &old)) {
+            g_queues[g_queue_count].vt = vt;
+            g_queues[g_queue_count].real = (EnqueueFn)vt[3];
+            InterlockedIncrement(&g_queue_count);
+            InterlockedExchangePointer(&vt[3], (void *)enqueue_hook);
+            VirtualProtect(&vt[3], sizeof *vt, old, &old);
+        }
+        SLOT(q, 2, ReleaseFn)(q);
+    }
+    if (queue) SLOT(queue, 2, ReleaseFn)(queue);
+    SLOT(factory, 2, ReleaseFn)(factory);
+    say("DirectStorage followed: %s (%d of %d patches open)", g_queue_count ? "yes" : "NO", opened, g_patch_count);
+}
+
+static HRESULT WINAPI factory_hook(const GUID *iid, void **out) {
+    HRESULT hr = g_factory(iid, out);
+    if (SUCCEEDED(hr) && out && *out && !InterlockedExchange(&g_streaming, 1)) start_streaming(*out);
+    return hr;
+}
+
+/* Makes the library's export lead to factory_hook. Only touches memory: may be called while it is being loaded. */
+static void follow_factory(uint8_t *base) {
+    IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
+    DWORD rva = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT].VirtualAddress;
+    if (!rva || g_factory) return;
+    IMAGE_EXPORT_DIRECTORY *x = (IMAGE_EXPORT_DIRECTORY *)(base + rva);
+    DWORD *names = (DWORD *)(base + x->AddressOfNames), *functions = (DWORD *)(base + x->AddressOfFunctions);
+    WORD *numbers = (WORD *)(base + x->AddressOfNameOrdinals);
+    for (DWORD i = 0; i < x->NumberOfNames; i++) {
+        if (strcmp((char *)base + names[i], "DStorageGetFactory") != 0) continue;
+        DWORD *slot = &functions[numbers[i]], old;
+        /* an export is a distance from the library, below 4 GB: a jump to the hook, placed close after it */
+        uint8_t *jump = NULL, *from = (uint8_t *)(((uintptr_t)base + nt->OptionalHeader.SizeOfImage + 0xFFFF) & ~(uintptr_t)0xFFFF);
+        for (int k = 0; !jump && k < 0x7000; k++) jump = VirtualAlloc(from + ((uint64_t)k << 16), 16, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        if (!jump) break;
+        static const uint8_t code[6] = {0xFF, 0x25, 0, 0, 0, 0}; /* jmp [the next eight bytes] */
+        void *to = (void *)factory_hook;
+        memcpy(jump, code, 6);
+        memcpy(jump + 6, &to, 8);
+        if (!VirtualProtect(jump, 16, PAGE_EXECUTE_READ, &old) || !VirtualProtect(slot, sizeof *slot, PAGE_READWRITE, &old)) break;
+        g_factory = (FactoryFn)(void *)(base + *slot);
+        InterlockedExchange((volatile LONG *)slot, (LONG)(uint32_t)(jump - base));
+        VirtualProtect(slot, sizeof *slot, old, &old);
+        return;
+    }
+    say("DirectStorage: cannot be followed");
+}
+
+/* DirectStorage was there before this mod: its factory may have been given already. */
+static DWORD WINAPI late_streaming(LPVOID unused) {
+    (void)unused;
+    void *factory = NULL;
+    if (GetModuleHandleW(L"dstoragecore.dll") && g_factory && SUCCEEDED(factory_hook(&k_factory, &factory)) && factory)
+        SLOT(factory, 2, ReleaseFn)(factory);
+    return 0;
+}
+
 typedef struct {
     ULONG flags;
     const UNICODE_STRING *full_name, *base_name;
@@ -635,7 +907,12 @@ static void find_game(void) {
 /* Larp (Vodka) and Bogdy (VIctory) map the game after the mods, as a library */
 static VOID CALLBACK on_dll(ULONG reason, const DllLoaded *d, PVOID ctx) {
     (void)ctx;
-    if (reason != 1 || g_game_found || d->size < (64u << 20)) return;
+    if (reason != 1) return;
+    if (d->base_name && d->base_name->Buffer && d->base_name->Length == 24 && !_wcsnicmp(d->base_name->Buffer, L"dstorage.dll", 12)) {
+        follow_factory(d->base);
+        return;
+    }
+    if (g_game_found || d->size < (64u << 20)) return;
     int named = d->base_name && d->base_name->Buffer && d->base_name->Length >= 24 &&
                 (!_wcsnicmp(d->base_name->Buffer, L"larp-image-", 11) || !_wcsnicmp(d->base_name->Buffer, L"bogdy-image-", 12));
     try_game(d->base, !named);
@@ -643,31 +920,34 @@ static VOID CALLBACK on_dll(ULONG reason, const DllLoaded *d, PVOID ctx) {
 
 /* ---- startup ---- */
 
-/* Puts read_hook in `module`'s import table in place of ntdll's NtReadFile. */
-static int watch_reads(HMODULE module) {
+/* Puts `with` in `module`'s import table in place of `name` (of that library, or of any); what was there. */
+static void *replace_import(HMODULE module, const char *library, const char *name, void *with) {
     uint8_t *base = (uint8_t *)module;
-    if (!base) return 0;
+    if (!base) return NULL;
     IMAGE_NT_HEADERS *nt = (IMAGE_NT_HEADERS *)(base + ((IMAGE_DOS_HEADER *)base)->e_lfanew);
     DWORD rva = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress;
-    if (!rva) return 0;
+    if (!rva) return NULL;
     for (IMAGE_IMPORT_DESCRIPTOR *d = (IMAGE_IMPORT_DESCRIPTOR *)(base + rva); d->Name; d++) {
-        if (_stricmp((char *)base + d->Name, "ntdll.dll") != 0 || !d->OriginalFirstThunk) continue;
+        if ((library && _stricmp((char *)base + d->Name, library) != 0) || !d->OriginalFirstThunk) continue;
         IMAGE_THUNK_DATA *names = (IMAGE_THUNK_DATA *)(base + d->OriginalFirstThunk);
         IMAGE_THUNK_DATA *slots = (IMAGE_THUNK_DATA *)(base + d->FirstThunk);
         for (; names->u1.AddressOfData; names++, slots++) {
             if (IMAGE_SNAP_BY_ORDINAL(names->u1.Ordinal)) continue;
             IMAGE_IMPORT_BY_NAME *by = (IMAGE_IMPORT_BY_NAME *)(base + names->u1.AddressOfData);
-            if (strcmp((char *)by->Name, "NtReadFile") != 0) continue;
+            if (strcmp((char *)by->Name, name) != 0) continue;
             DWORD old;
             void **slot = (void **)&slots->u1.Function;
-            if (!VirtualProtect(slot, sizeof *slot, PAGE_READWRITE, &old)) return 0;
-            InterlockedExchangePointer(slot, (void *)read_hook);
+            if (!VirtualProtect(slot, sizeof *slot, PAGE_READWRITE, &old)) return NULL;
+            void *was = InterlockedExchangePointer(slot, with);
             VirtualProtect(slot, sizeof *slot, old, &old);
-            return 1;
+            return was;
         }
     }
-    return 0;
+    return NULL;
 }
+
+/* Puts read_hook in `module`'s import table in place of ntdll's NtReadFile. */
+static int watch_reads(HMODULE module) { return replace_import(module, "ntdll.dll", "NtReadFile", (void *)read_hook) != NULL; }
 
 BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     (void)reserved;
@@ -700,28 +980,39 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
     uint32_t flags = 0;
     for (int i = 0; i < g_patch_count; i++) flags |= g_patches[i].flags;
-    if (flags & NEEDS_UNSIGNED) {
-        find_game();
-        typedef LONG(NTAPI * Register)(ULONG, VOID(CALLBACK *)(ULONG, const DllLoaded *, PVOID), PVOID, PVOID *);
-        Register reg = (Register)(void *)GetProcAddress(ntdll, "LdrRegisterDllNotification");
-        PVOID cookie;
-        if (!g_game_found && (!reg || reg(0, on_dll, NULL, &cookie) != 0)) say("the game's loading cannot be followed");
-    }
     g_read = (ReadFn)(void *)GetProcAddress(ntdll, "NtReadFile");
     if (!g_read) return TRUE;
-    int streamed = watch_reads(GetModuleHandleW(NULL)), tables = watch_reads(GetModuleHandleW(L"kernelbase.dll"));
-    if (!streamed) { /* a launcher that keeps its reading in a library of its own */
-        HMODULE all[512];
-        DWORD size = 0;
-        wchar_t file[MAX_PATH], windows[MAX_PATH];
-        UINT w = GetWindowsDirectoryW(windows, MAX_PATH);
-        if (w && w < MAX_PATH && EnumProcessModules(GetCurrentProcess(), all, sizeof all, &size))
-            for (DWORD i = 0; i < size / sizeof *all && i < 512; i++)
-                if (all[i] != self && GetModuleFileNameW(all[i], file, MAX_PATH) && _wcsnicmp(file, windows, w) && watch_reads(all[i])) {
-                    streamed++;
-                    say("reads followed in %ls", file);
-                }
+    if (flags & NEEDS_UNSIGNED) find_game();
+    typedef LONG(NTAPI * Register)(ULONG, VOID(CALLBACK *)(ULONG, const DllLoaded *, PVOID), PVOID, PVOID *);
+    Register reg = (Register)(void *)GetProcAddress(ntdll, "LdrRegisterDllNotification");
+    PVOID cookie;
+    if (!reg || reg(0, on_dll, NULL, &cookie) != 0) say("the game's loading cannot be followed");
+    HMODULE streaming = GetModuleHandleW(L"dstorage.dll");
+    if (streaming) {
+        follow_factory((uint8_t *)streaming);
+        HANDLE t = CreateThread(NULL, 0, late_streaming, NULL, 0, NULL);
+        if (t) CloseHandle(t);
     }
+    int streamed = watch_reads(GetModuleHandleW(NULL)), tables = watch_reads(GetModuleHandleW(L"kernelbase.dll"));
+    /* a launcher may keep its reading in a library of its own (Hustler: hustler_game.dll). Beside the program first, whether or
+     * not the program reads too; and when nobody was found there, anywhere but in Windows and in the mods folder. */
+    HMODULE all[1024];
+    DWORD size = 0;
+    wchar_t file[MAX_PATH], windows[MAX_PATH], home[MAX_PATH];
+    UINT w = GetWindowsDirectoryW(windows, MAX_PATH);
+    DWORD h = GetModuleFileNameW(NULL, home, MAX_PATH);
+    while (h && home[h - 1] != L'\\') h--;
+    size_t mods = wcslen(dir);
+    if (w && w < MAX_PATH && h && EnumProcessModules(GetCurrentProcess(), all, sizeof all, &size))
+        for (int beside = 1; beside >= 0; beside--)
+            for (DWORD i = 0; i < size / sizeof *all && i < 1024 && (beside || !streamed); i++) {
+                if (all[i] == self || all[i] == GetModuleHandleW(NULL) || !GetModuleFileNameW(all[i], file, MAX_PATH)) continue;
+                if (!_wcsnicmp(file, windows, w) || !_wcsnicmp(file, dir, mods)) continue;
+                if (beside && (_wcsnicmp(file, home, h) || wcschr(file + h, L'\\'))) continue;
+                if (!watch_reads(all[i])) continue;
+                streamed++;
+                say("reads followed in %ls", file);
+            }
     /* should the graphics card stop, Larp then writes in logs\play.log the command it stopped at; nothing else changes */
     SetEnvironmentVariableW(L"LARP_D3D12_DRED", L"1");
     say("ready (streamed reads: %s, table reads: %s)", streamed ? "yes" : "NO", tables ? "yes" : "NO");
