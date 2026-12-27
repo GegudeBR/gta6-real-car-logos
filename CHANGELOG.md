@@ -13,6 +13,7 @@ Installer, now in English:
 Badge that flew away:
 - Buick LaCrosse (`willard`): the round badge on the boot no longer slides away from the car. It was attached to the steering wheel instead of the boot lid. Thanks to the player who sent a video.
 - Same check run on all the car models of the mod: the steering wheel badges of the LaCrosse and of the `feroci`, the rear badges of the Diablo (`infernus2`) and the bonnet emblem of the '64 Corvette (`coquette2`) are fixed too.
+- Buick LaCrosse, Diablo (`infernus2`) and `stanierg2`: a rear badge could vanish at some angles, because the game took it for a part of the steering wheel, boot lid or front bumper. Same check run on 958 car model files, only these three had it.
 
 Steering wheels:
 - The torn or stretched surface around the logo is repaired on 116 steering wheel models: Bronco, Crown Victoria, Suburban, Range Rover, Sprinter, X5, Audi RS 7, Jaguar, Firebird, Impala, Camry, Mustang and more.
