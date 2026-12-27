@@ -4,6 +4,8 @@
 
 Take `Vrais-Logos-Voitures-2.2.zip`. The green "Code" button only gives the source code, which does not install.
 
+**Optional: the city too.** [Welcome to Miami](https://github.com/robin00795/gta6-welcome-to-miami/releases/latest) puts real brands on the shops, restaurants, gas stations, malls, billboards and road signs, and Vice City becomes Miami. It is a separate mod: install one or both, in any order. More on [its page](https://github.com/robin00795/gta6-welcome-to-miami).
+
 Replaces the made-up car badges with those of the real brands, and shows the real vehicle names.
 Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods. Offline only.
 
@@ -116,6 +118,8 @@ Nouveautés de la 2.2 : chargeur prévu pour LMB 0.9, Hustler et Tequila (essay�
 Nouveautés de la 2.1 : vraies livrées sur les camions, fourgons, bus et engins (UPS, Amazon, DHL, FedEx, U-Haul, Coca-Cola…). Les pièces qui disparaissaient sur certaines voitures (trappe à essence, garnitures, intérieur) sont corrigées.
 
 Nouveautés de la 2.0 : badges refaits avec l'aide d'un testeur, voir les [planches avant/après](docs/comparaison-2.0/).
+
+**En option, la ville aussi :** [Welcome to Miami](https://github.com/robin00795/gta6-welcome-to-miami/releases/latest) met de vraies marques sur les magasins, restaurants, stations-service, centres commerciaux, affiches et panneaux routiers, et Vice City devient Miami. C'est un mod séparé : installe l'un, l'autre ou les deux, dans n'importe quel ordre.
 
 1. Télécharge le zip dans la [page Releases](https://github.com/robin00795/gta6-real-car-logos/releases/latest) (pas le bouton vert « Code »).
 2. Ferme le jeu et son lanceur.
