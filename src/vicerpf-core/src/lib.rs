@@ -21,5 +21,6 @@ pub mod names;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod plugin;
 pub mod rpf;
+mod tight;
 pub mod verify;
 pub mod write;

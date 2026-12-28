@@ -192,7 +192,8 @@ type Part = (u64, Vec<u8>, Vec<u8>, Vec<u64>); // where, original bytes, new byt
 /// The loader also gives a part to any read that begins inside the bytes it replaces: when a piece of a
 /// neighbour that grew begins there, the part keeps only the bytes before it as replaced ones, so that
 /// the neighbour's piece is not covered.
-fn keep_apart(parts: &mut Vec<Part>, own: Vec<Vec<u64>>) -> Result<()> {
+/// Gives back the reads of each part, in the new order of the parts.
+fn keep_apart(parts: &mut Vec<Part>, own: Vec<Vec<u64>>) -> Result<Vec<Vec<u64>>> {
     let spans: Vec<(u64, u64, u64)> = parts.iter().map(|p| (p.0, p.1.len() as u64, p.2.len() as u64)).collect();
     for i in 1..parts.len() {
         let (o, old, _) = spans[i];
@@ -207,34 +208,47 @@ fn keep_apart(parts: &mut Vec<Part>, own: Vec<Vec<u64>>) -> Result<()> {
     }
     let mut all: Vec<(Part, Vec<u64>)> = std::mem::take(parts).into_iter().zip(own).collect();
     all[1..].sort_by_key(|p| p.0 .0);
-    // every read of every part, as the loader answers it: the last part that answers wins
-    for (i, (p, reads)) in all.iter().enumerate() {
-        for (k, at) in reads.iter().enumerate() {
-            let end = reads.get(k + 1).copied().unwrap_or(p.0 + p.2.len() as u64);
-            let answers = |q: &Part| q.3.is_empty() || q.3.contains(at) || (q.1.len() > 16 && *at > q.0 && *at < q.0 + q.1.len() as u64);
-            ensure!(answers(p), "a part does not answer one of its own reads");
-            for (j, (q, _)) in all.iter().enumerate() {
-                ensure!(j == i || q.0 >= end || q.0 + q.2.len() as u64 <= *at || !answers(q), "a part covers a read of its neighbour");
-            }
+    let own: Vec<Vec<u64>>;
+    (*parts, own) = all.into_iter().unzip();
+    check_reads(parts, &own, &(0..parts.len()).collect::<Vec<_>>())?;
+    Ok(own)
+}
+
+/// Every read of every part (`own`; the part `home[i]` holds the reads `own[i]`), as the loader answers it: by its
+/// part and by no other.
+fn check_reads(parts: &[Part], own: &[Vec<u64>], home: &[usize]) -> Result<()> {
+    let mut all: Vec<(u64, usize)> = own.iter().zip(home).flat_map(|(r, h)| r.iter().map(move |s| (*s, *h))).collect();
+    all.sort_unstable();
+    for (k, (at, i)) in all.iter().enumerate() {
+        // up to the next read of the same part, or its end
+        let end = all[k + 1..].iter().find(|x| x.1 == *i).map_or(parts[*i].0 + parts[*i].2.len() as u64, |x| x.0);
+        let answers = |q: &Part| q.3.is_empty() || q.3.contains(at) || (q.1.len() > 16 && *at > q.0 && *at < q.0 + q.1.len() as u64);
+        ensure!(answers(&parts[*i]), "a part does not answer one of its own reads");
+        for (j, q) in parts.iter().enumerate() {
+            ensure!(j == *i || q.0 >= end || q.0 + q.2.len() as u64 <= *at || !answers(q), "a part covers a read of its neighbour");
         }
     }
-    parts.extend(all.into_iter().map(|p| p.0));
     Ok(())
 }
 
-/// Joins close parts into one (the loader takes 1024 in all), never across the start of another entry's data.
-fn join_close(a: &Archive, file: &FileSource, parts: Vec<Part>) -> Result<Vec<Part>> {
+/// Joins close parts into one (the loader takes 1024 in all), never across the start of another entry's data,
+/// nor over a read (`own`) of a part that stays outside: the loader would give it the joined part.
+fn join_close(a: &Archive, file: &FileSource, parts: Vec<Part>, own: &[Vec<u64>]) -> Result<Vec<Part>> {
     let mut starts: Vec<u64> = a.entries.iter().map(|e| a.base + e.offset).collect();
     starts.sort_unstable();
     let mut out: Vec<Part> = Vec::new();
+    let mut home: Vec<usize> = Vec::new();
     let mut last = 0; // where the last part joined in out.last() began
-    for p in parts {
+    for (i, p) in parts.into_iter().enumerate() {
         if out.len() > 1 {
+            let n = out.len() - 1;
             let q = out.last_mut().unwrap();
+            let to = p.0 + p.1.len() as u64;
+            let crossed = own.iter().enumerate().any(|(k, r)| k != i && home.get(k) != Some(&n) && r.iter().any(|s| *s > q.0 && *s < to));
             let end = q.0 + q.1.len() as u64;
             let stop = starts.get(starts.partition_point(|s| *s <= last)).copied().unwrap_or(u64::MAX).min(p.0);
             let new_end = q.0 + q.2.len() as u64;
-            if p.0 >= end && p.0 - end < 300_000 && new_end <= stop && q.1.len() > 16 && p.1.len() > 16 {
+            if !crossed && p.0 >= end && p.0 - end < 300_000 && new_end <= stop && q.1.len() > 16 && p.1.len() > 16 {
                 q.1.extend(file.read_at(end, (p.0 - end) as usize)?);
                 q.2.extend(file.read_at(new_end, (p.0 - new_end) as usize)?);
                 if q.3.is_empty() {
@@ -244,12 +258,15 @@ fn join_close(a: &Archive, file: &FileSource, parts: Vec<Part>) -> Result<Vec<Pa
                 q.3.extend(if p.3.is_empty() { vec![p.0] } else { p.3 });
                 q.1.extend(p.1);
                 q.2.extend(p.2);
+                home.push(n);
                 continue;
             }
         }
         last = p.0;
+        home.push(out.len());
         out.push(p);
     }
+    check_reads(&out, own, &home)?;
     Ok(out)
 }
 
@@ -283,9 +300,9 @@ fn carpatch(exe: &Exe, archive: &Path, a: &Archive, items: Vec<Item>, join: bool
         let l = parts.last().unwrap();
         ensure!(l.0 + l.2.len() as u64 <= a.base + a.len && l.3.len() <= 4096, "a part does not fit its archive");
     }
-    keep_apart(&mut parts, own)?;
+    let own = keep_apart(&mut parts, own)?;
     if join {
-        parts = join_close(a, &file, parts)?;
+        parts = join_close(a, &file, parts, &own)?;
     }
     for w in parts[1..].windows(2) {
         ensure!(w[0].0 + w[0].1.len() as u64 <= w[1].0, "two parts cover the same place");

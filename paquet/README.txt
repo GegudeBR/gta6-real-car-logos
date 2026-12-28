@@ -1,8 +1,8 @@
-REAL CAR LOGOS - version 2.2
+REAL CAR LOGOS - version 2.3
 (Version francaise plus bas)
 
 Replaces the game's made-up car badges with those of the real brands. Traffic cars wear them too.
-The 179 vehicles also show their real name (Lamborghini Aventador, Ford Mustang GT...), in all 13
+273 vehicles also show their real name (Lamborghini Aventador, Ford Mustang GT...), in all 13
 game languages.
 
 YOU NEED
@@ -39,8 +39,9 @@ GOOD TO KNOW
 - Another carswap mod changing the same cars may conflict. The installer warns you.
 - Windows may show a warning, because the program is not signed.
 - Some damaged panels go back to the old badge after a crash.
-- Most trucks and motorhomes are not done yet (done: Peterbilt, Mitsubishi Canter,
-  Fleetwood motorhomes, Oshkosh HEMTT, Lenco BearCat).
+- A few badges stay the game's own, for want of a clean logo file.
+- The maker logos of the phone's garage are left out if another mod (a radio mod, for example) has
+  already changed the game's interface file: the installer says so and asks.
 - LMB and BEER also keep a dstorage cache: same thing, empty it after installing.
 - VIctory Suspect keeps a cache of the game files (the dstorage folder of its cache folder, named in cache-folder.txt next to the launcher). After installing or updating, close the game and empty that dstorage folder, or old badges can show from afar and parts of some cars can vanish.
 - A few cars still have an old model name somewhere.
@@ -50,11 +51,11 @@ GOOD TO KNOW
 
 ------------------------------------------------------------------------------------------------
 
-VRAIS LOGOS POUR LES VOITURES - version 2.2
+VRAIS LOGOS POUR LES VOITURES - version 2.3
 Remplace les logos fictifs des voitures du jeu par ceux des marques reelles
 (Vapid -> Ford, Declasse -> Chevrolet, Pfister -> Porsche, Pegassi -> Lamborghini, Albany -> Cadillac...).
 Les voitures de la circulation les portent aussi.
-Les 179 vehicules concernes affichent leur vrai nom (Lamborghini Aventador, Ford Mustang GT...),
+273 vehicules affichent leur vrai nom (Lamborghini Aventador, Ford Mustang GT...),
 dans les 13 langues du jeu.
 
 IL TE FAUT
@@ -90,8 +91,9 @@ BON A SAVOIR
 - Un autre mod carswap qui change les memes voitures peut entrer en conflit. L'installeur previent.
 - Windows peut afficher un avertissement, car le programme n'est pas signe.
 - Certaines toles accidentees reprennent l'ancien logo apres un choc.
-- La plupart des camions et camping-cars ne sont pas encore faits (faits : Peterbilt, Mitsubishi
-  Canter, camping-cars Fleetwood, Oshkosh HEMTT, Lenco BearCat).
+- Quelques badges restent ceux du jeu, faute d'un fichier de logo propre.
+- Les logos de marque du garage du telephone sont laisses de cote si un autre mod (une radio, par exemple)
+  a deja change le fichier d'interface du jeu : l'installeur le dit et demande.
 - LMB et BEER gardent aussi un cache dstorage : meme chose, a vider apres une installation.
 - VIctory Suspect garde un cache des fichiers du jeu (le dossier dstorage de son dossier de cache, indique dans
   cache-folder.txt a cote du lanceur). Apres une installation ou une mise a jour, ferme le jeu et vide ce

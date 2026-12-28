@@ -1,6 +1,6 @@
 # Vehicles
 
-179 vehicles show their real name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.7** the 19 added in 1.7, **2.0** the 7 added or renamed in 2.0, **2.2** the 9 added or renamed in 2.2.
+273 vehicles show their real name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.7** the 19 added in 1.7, **2.0** the 7 added or renamed in 2.0, **2.2** the 9 added or renamed in 2.2. The 94 vehicles added in 2.3 (trucks, buses, aircraft, boats, bicycles, trailers) and the names corrected in 2.3 are in the two tables at the end.
 
 ## -
 
@@ -36,7 +36,7 @@
 | M2 | `cypher` |
 | M6 | `zion2` |
 | R nineT Racer **1.7** | `fcr` |
-| '85 3 Series | `sentinelclassic2` |
+| '85 M3 **2.3** | `sentinelclassic2` |
 | X5 | `reblagts` |
 
 ## Bugatti
@@ -70,7 +70,7 @@
 | Real name | Game model |
 |---|---|
 | Outlander **1.7** | `blast` |
-| Outlaw **2.2** | `outlaw` |
+| Maverick X3 **2.3** | `outlaw` |
 
 ## Chevrolet
 
@@ -89,13 +89,13 @@
 | '98 Express | `burrito` |
 | '80 Impala | `impaler6` |
 | '95 Impala SS | `impaler5` |
-| '86 K10 | `rancher` |
+| '86 K5 Blazer **2.3** | `rancher` |
 | Kodiak | `tiptruck` |
 | '20 Malibu | `meritlx` |
 | '78 Malibu | `tulip2` |
 | '74 Nova | `vamos` |
-| '81 S-10 | `walton` |
-| '84 Silverado | `bobcatxl` |
+| '91 S-10 **2.3** | `walton` |
+| '84 C/K **2.3** | `bobcatxl` |
 | Silverado 1500 | `yosemite1500` |
 | Sonic | `akane` |
 | Suburban | `granger` |
@@ -119,11 +119,11 @@
 | Durango | `dorado` |
 | Durango SRT 392 | `gresleyxt` |
 | Grand Caravan | `minivan` |
-| Ram | `bison` |
+| Ram Quad Cab **2.3** | `bison` |
 | '95 Ram | `bison4` |
-| Ram 1500 | `bison1800` |
+| Ram 1500 **2.3** | `bison1800` |
 | '95 Ram 2500 | `bison900` |
-| Ram 3500 | `bison3800` |
+| Ram 3500 **2.3** | `bison3800` |
 | Stratus | `bogan` |
 | Viper SRT | `banshee` |
 
@@ -167,9 +167,9 @@
 | Explorer | `montagne` |
 | Explorer Sport Trac | `montagnepu` |
 | Explorer XLT | `montagnexl` |
-| '70 F-100 | `reclaimerclassic` |
+| '77 F-250 **2.3** | `reclaimerclassic` |
 | '56 F-100 | `slamvan` |
-| F-150 | `reclaimer` |
+| Ranger **2.3** | `reclaimer` |
 | F-150 Raptor | `caracara4x4` |
 | F-250 | `sandkingxt` |
 | F-250 Crew Cab | `sandking_4dr` |
@@ -236,7 +236,7 @@
 
 | Real name | Game model |
 |---|---|
-| Gladiator **New** | `kamacho` |
+| Crew Chief 715 **2.3** | `kamacho` |
 | Wrangler **New** | `mesa` |
 | '82 CJ-8 Scrambler **2.0** | `crawler` |
 
@@ -415,7 +415,7 @@
 
 | Real name | Game model |
 |---|---|
-| Primavera **1.7** | `ragno` |
+| Vespa Primavera **2.3** | `ragno` |
 
 ## Volkswagen
 
@@ -430,3 +430,119 @@
 |---|---|
 | Raptor 700 **1.7** | `blazer4` |
 | YZ450F **1.7** | `sanchez` |
+
+## Added in 2.3
+
+| Name in the game | Real name | Game model |
+|---|---|---|
+| '79 Bravado Youga XL | '79 Dodge Ram Van | `yougaxl` |
+| Maibatsu Iota | Isuzu Elf 250 | `iota` |
+| '32 Vapid Golfer | '32 Ford Deluxe | `golfcarthotrod` |
+| Benefactor Schutzen | Mercedes-Maybach Vision 6 Cabriolet | `schutzen` |
+| Cartright Biff | Kenworth T800 | `biff` |
+| Cartright Hauler | Kenworth Hauler | `hauler` |
+| '97 Interstate Benson | '97 International 4700 | `benson` |
+| '99 Interstate Stockade | '99 International 4700 Armored | `stockade` |
+| '80 Interstate Yankee | '80 International S-1700 | `towtruck` |
+| Interstate Ambulance | International 4300 Ambulance | `ambulance2` |
+| MTL Packer | International 9000 | `packer` |
+| Hauners Brigade | BAE Caiman | `brigade` |
+| Whiffler Dashound | MCI E4500 | `coach` |
+| Whiffler Airport Bus | Gillig Phantom | `airbus` |
+| Brute Ripley | Schopf F300 | `ripley` |
+| HVY Airtug | Clark CT30 | `airtug` |
+| B3000 Excavator | 300LC Excavator | `digger` |
+| MTL CR5013 | American 9299 | `crane` |
+| Dump | CAT 793D | `dump` |
+| TH42 Telehandler | JLG Telehandler | `telehandler` |
+|  | Pride Maxima | `mobilityscooter` |
+|  | Invacare | `wheelchair` |
+|  | Jayco Jay Flight | `voyager` |
+| Maibatsu Caddy | Club Car Precedent | `caddy` |
+| '82 Maibatsu Caddy | '82 Club Car DS | `caddy2` |
+| MTL Pumper | Pierce Arrow XT | `firetruk2` |
+| Stanley Furrow TC 2350 | Case IH Farmall 115A | `furrowtc2350` |
+| Brute Boxville | GMC Value Van | `boxville` |
+| Brute Taco Van | GMC Taco Van | `taco` |
+| Hauners APC | GD Stryker | `apc` |
+| Hauners P-996 LAZER | F-16 Fighting Falcon | `lazer` |
+| Hauners Rhino Tank | M1 Abrams | `rhino` |
+| Hauners Ridgway | T17E1 Staghound | `ridgway` |
+| Hauners Cargobob | Sikorsky CH-53K | `cargobob` |
+| Bottcher Buzzard | MD 530F Cayuse | `buzzard` |
+| Buckingham Maverick | Bell 206L | `maverick` |
+| Buckingham Police Maverick | Police Bell 206L | `polmav` |
+| Buckingham SuperVolito | Eurocopter EC145 | `supervolito` |
+| Buckingham Swift | Bell 222 | `swift` |
+| Buckingham Valkyrie | Bell UH-1Y Venom | `valkyrie` |
+| Buckingham Volatus | Airbus H160 | `volatus` |
+| Decker Crake | Airbus H120 | `crake` |
+| Nagasaki Sea Sparrow | Bell 47 | `seasparrow` |
+| Hulls Flatdeck | Shipyard De Hoop Brion | `flatdeck` |
+| Hulls Pontoon | Conrad Barge | `pontoon` |
+| Rugger Cretacean | Shrimp 82 IQF | `cretacean` |
+| Rugger Fortune | Desco 76 Trawler | `fortune` |
+| Rugger Hemming | Steiger Craft 31 Miami | `hemming` |
+| Dingus Garda | SAFE Boats RB-S | `coastguard` |
+| Airgator Airboat 09 | Diamondback Airboat | `airgator` |
+| Calder Yakuruna | Riva | `yakuruna` |
+| Clarion | Cigarette Racing Team 38 Top Gun | `clarion` |
+| Crest Kayak | Crescent Kayak | `kayak` |
+| Dingus Como | Highfield | `dinghy` |
+| Dingus Nepa | Highfield | `nepa` |
+| Hulls Sea Enchantress | Bertram | `seaenchantress` |
+| Hulls Seacab | Trident Pontoons | `seacab` |
+| Lure Predator L20S | Carolina Skiff | `skivvy` |
+| Lure Predator L35P | Contender | `lurepredator` |
+| Nagasaki Tao | Crownline | `tao` |
+| Seashark Azure | Sea-Doo Spark | `azure` |
+| Seashark Hydroblast | Sea-Doo RXT | `seashark` |
+| Seashark Sedna | Sea-Doo RXT-X 300 | `sedna` |
+| Shitzu Squalo | Riviera | `squalo` |
+| Speeder 700 GT | Frauscher 700 GT | `speeder700gt` |
+| Blade 500 | Skater 500 | `blade500` |
+| Bombora S23 CCS | Contender 25 Bay | `bombora` |
+| Calder CB69 | Horizon PC60 | `calder` |
+| Calder Dibnah | Azimut 85 | `dibnah` |
+| Calder Marquis | Beneteau | `marquis` |
+| Calder Shasa | Sea Ray Sundancer | `shasa` |
+| Calder Torlan | Azimut | `torlan` |
+| Rugger Rhode | Contender 39ST | `rhode` |
+| Del Perro Erode | Crestline | `erode` |
+| Del Perro Scorcher | Saracen | `scorcher` |
+| Endurex Aerobike | Pinarello Dogma | `tribike` |
+| Tuff BMX | Skyway BMX | `bmx` |
+| Walter Cruiser | Schwinn Cruiser | `cruiser` |
+| Walter Crusher | Schwinn Sting-Ray | `crusher` |
+| Walter Lombike | Citi Bike | `lombike` |
+|  | R962i | `sprayer` |
+|  | Amazone ZA-M 1501 | `spreader` |
+|  | Tiki Trailer | `trailercar` |
+|  | Big Tex Trailer | `trailergooseneck` |
+|  | Ifor Williams Trailer | `trailerlivestock` |
+|  | Wilcox GSE Trailer | `traileruld1` |
+|  | Wilcox GSE Trailer | `traileruld2` |
+|  | Load Trail Dump Trailer | `trailertip` |
+|  | Equipco Trailer | `trailerfuel` |
+|  | Pégase Trailer | `trailerjetfuel` |
+|  | North Star Trailer | `trailermotorbike` |
+|  | Carry-On Trailer | `trailerbox` |
+|  | Carry-On Trailer | `quadtrailer` |
+|  | CAT Generator | `trailergenerator` |
+
+## Corrected in 2.3
+
+| Name in 2.2 | Name in 2.3 | Game model |
+|---|---|---|
+| Dodge Ram | Ram Quad Cab | `bison` |
+| Dodge Ram 1500 | Ram 1500 | `bison1800` |
+| Dodge Ram 3500 | Ram 3500 | `bison3800` |
+| '81 Chevrolet S-10 | '91 Chevrolet S-10 | `walton` |
+| '84 Chevrolet Silverado | '84 Chevrolet C/K | `bobcatxl` |
+| '86 Chevrolet K10 | '86 Chevrolet K5 Blazer | `rancher` |
+| '70 Ford F-100 | '77 Ford F-250 | `reclaimerclassic` |
+| Ford F-150 | Ford Ranger | `reclaimer` |
+| Jeep Gladiator | Jeep Crew Chief 715 | `kamacho` |
+| Can-Am Outlaw | Can-Am Maverick X3 | `outlaw` |
+| Vespa Primavera | Piaggio Vespa Primavera | `ragno` |
+| '85 BMW 3 Series | '85 BMW M3 | `sentinelclassic2` |

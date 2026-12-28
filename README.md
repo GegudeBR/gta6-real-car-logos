@@ -2,7 +2,7 @@
 
 ## ➡️ [Download the mod](https://github.com/robin00795/gta6-real-car-logos/releases/latest)
 
-Take `Vrais-Logos-Voitures-2.2.zip`. The green "Code" button only gives the source code, which does not install.
+Take `Vrais-Logos-Voitures-2.3.zip`. The green "Code" button only gives the source code, which does not install.
 
 **Optional: the city too.** [Welcome to Miami](https://github.com/robin00795/gta6-welcome-to-miami/releases/latest) puts real brands on the shops, restaurants, gas stations, malls, billboards and road signs, and Vice City becomes Miami. It is a separate mod: install one or both, in any order. More on [its page](https://github.com/robin00795/gta6-welcome-to-miami).
 
@@ -18,7 +18,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 - Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes, Cadillac, Rolls-Royce and more. Traffic cars wear them too.
 - Real badges on 148 steering wheels, and real names or logos on wheels, brake calipers, seats and moulded texts.
 - Motorbikes and quads too: Ducati, BMW, Honda, Yamaha, KTM, Suzuki, Harley-Davidson, Vespa and Can-Am, on every livery.
-- 179 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
+- 273 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
 - No game file is modified: the changes are applied in memory.
 
 ## Screenshots
@@ -29,6 +29,16 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 | ![Harley-Davidson tank badge](docs/images/harley-davidson-tank.jpg) | ![Chrysler 300C](docs/images/chrysler-300c-rear.jpg) |
 | ![Mercedes-AMG](docs/images/mercedes-amg-rear.jpg) | ![Range Rover Sport](docs/images/range-rover-sport-rear.jpg) |
 | ![Chrysler 300C steering wheel](docs/images/chrysler-300c-steering-wheel.jpg) | |
+
+## What's new in 2.3
+
+- **94 more real names:** trucks, buses, aircraft, boats, bicycles and trailers. 12 names corrected.
+- **Trucks, buses, machines, boats, bicycles and trailers** carry real badges: Kenworth, International, Pierce, Gillig, CAT, JLG, Riva, Sea-Doo, Schwinn and more.
+- **Phone garage and vehicle menus** show the real maker logos.
+- **No more brown patches** behind badges, cleaner steering wheels, right maker on seats, wheels and sills.
+- **Loader fixed** for Hustler.
+
+Checked outside the game only so far. Full list in the [changelog](CHANGELOG.md).
 
 ## What's new in 2.2
 
@@ -80,7 +90,7 @@ To remove the mod, run `Uninstall.bat`.
 ## Known limits
 
 - Some damaged panels go back to the old badge after a crash.
-- Most trucks and motorhomes keep their game badge and name, even with a real livery (badges done: Peterbilt, Mitsubishi Canter, Fleetwood motorhomes, Oshkosh HEMTT, Lenco BearCat).
+- A few badges stay the game's own, for want of a clean logo file (see the changelog).
 - Some launchers (VIctory Suspect, LMB, BEER) keep a cache of the game files, in a folder named `dstorage` (for VIctory Suspect, inside the folder named in `cache-folder.txt` next to the launcher). After installing or updating, close the game and empty that `dstorage` folder, or old badges can show from afar and parts of some cars can vanish.
 - A few cars still have an old model name somewhere.
 - Seen from far away, a car may keep the old, very simplified text.
@@ -111,7 +121,9 @@ Names and logos belong to their owners.
 ## Version française
 
 Remplace les logos fictifs des voitures par ceux des vraies marques, y compris dans la circulation.
-179 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
+273 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
+
+Nouveautés de la 2.3 : 94 vrais noms de plus (camions, bus, avions, hélicoptères, bateaux, vélos, remorques), 12 noms corrigés, vrais badges sur les camions, engins, bateaux et vélos, vrais logos de marque dans le garage du téléphone, fonds bruns derrière les badges supprimés, volants, sièges et jantes repris, chargeur corrigé pour Hustler. Contrôlé hors du jeu seulement pour l'instant.
 
 Nouveautés de la 2.2 : chargeur prévu pour LMB 0.9, Hustler et Tequila (essayé hors du jeu seulement), installeur en anglais qui demande s'il faut continuer quand les fichiers du jeu diffèrent, volants réparés, vrais noms Volkswagen, Rolls-Royce et autres, beaucoup de badges, intérieurs et livrées refaits.
 

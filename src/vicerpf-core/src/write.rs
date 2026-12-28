@@ -91,7 +91,15 @@ fn block_chunks(mut len: usize, cap: usize, out: &mut Vec<usize>) {
     }
 }
 
+thread_local! {
+    /// chunks as small as `tight` makes them (slow): only for a file that does not fit otherwise
+    static TIGHT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 fn zlib(piece: &[u8]) -> Result<Vec<u8>> {
+    if TIGHT.with(|t| t.get()) {
+        return Ok(crate::tight::zlib(piece));
+    }
     let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
     z.write_all(piece)?;
     Ok(z.finish()?)
@@ -649,6 +657,7 @@ pub fn plan_in_place(exe: &Exe, a: &Archive, changes: Vec<InPlace>) -> Result<(V
     }
     // (item, its place if it has one, the stored length it replaces, changed)
     let mut all: Vec<(Item, Option<u64>, Option<u64>, bool)> = Vec::new();
+    let mut moved: HashMap<(u64, Option<u8>), (u64, u64, RawValues, Change)> = HashMap::new();
     for (e, raw) in a.entries.iter().zip(&raws) {
         let align = 16;
         match replace.remove(&(e.name, e.ty)) {
@@ -656,9 +665,14 @@ pub fn plan_in_place(exe: &Exe, a: &Archive, changes: Vec<InPlace>) -> Result<(V
             Some(c) => {
                 let mut raw = raw.clone();
                 set_blocks(&mut raw, c.change.bytes.len() as u64, c.virt)?;
-                let it = new_item(raw.clone(), c.change, form_of(e, &raw), &has, align).with_context(|| format!("{}: entry {:016x}", a.label, e.name))?;
+                let form = form_of(e, &raw);
+                let again = (c.change.hash32, c.change.bytes.clone(), c.change.raw);
+                let it = new_item(raw.clone(), c.change, form, &has, align).with_context(|| format!("{}: entry {:016x}", a.label, e.name))?;
                 // longer than what is left of the archive: it moves, to a place chosen as for an added entry
                 let fits = e.offset + stored_len(&it) <= a.len;
+                if !fits && !again.2 {
+                    moved.insert((e.name, e.ty), (e.offset, e.stored, raw, Change { name: e.name, hash32: again.0, ty: e.ty, bytes: again.1, raw: false }));
+                }
                 all.push((it, fits.then_some(e.offset), fits.then_some(e.stored), true));
             }
         }
@@ -711,6 +725,24 @@ pub fn plan_in_place(exe: &Exe, a: &Archive, changes: Vec<InPlace>) -> Result<(V
         let mut p = first.div_ceil(0x1000) * 0x1000;
         let ok = |p: u64, taken: &std::collections::HashSet<u64>| starts.iter().all(|s| !taken.contains(&(p + s)) && !covered.iter().any(|c| c.0 <= p + s && p + s < c.1)) && !covered.iter().any(|c| c.0 < p + 16 && p < c.1);
         while p + n <= a.len && !ok(p, &taken) { p += 0x1000 }
+        if p + n > a.len {
+            // no room elsewhere either: stored smaller, it may fit where the game has it
+            let key = all[k].0.raw.iter().find(|r| r.0 == COL_NAME).map(|r| (rd64(&r.1, 0), all[k].0.ty));
+            if let Some((off, old, raw, c)) = key.and_then(|x| moved.remove(&x)) {
+                let e = a.entries.iter().find(|e| e.name == c.name && e.ty == c.ty).context("the entry replaced")?;
+                TIGHT.with(|t| t.set(true));
+                let it = new_item(raw.clone(), c, form_of(e, &raw), &has, 16);
+                TIGHT.with(|t| t.set(false));
+                let it = it?;
+                let starts = item_starts(&it)?;
+                if off + stored_len(&it) <= a.len && starts.iter().all(|s| !taken.contains(&(off + s))) {
+                    for s in &starts { taken.insert(off + s); }
+                    covered.push((off, off + old));
+                    all[k] = (it, Some(off), Some(old), true);
+                    continue;
+                }
+            }
+        }
         ensure!(p + n <= a.len, "{}: no place for an added entry of {n} stored bytes", a.label);
         for s in &starts { taken.insert(p + s); }
         covered.push((p, p + 16));

@@ -882,8 +882,13 @@ static void try_game(uint8_t *base, int quiet) {
         nt->OptionalHeader.SizeOfImage < (64u << 20)) return;
     IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
     if ((uint8_t *)(s + nt->FileHeader.NumberOfSections) > base + m.RegionSize) return;
-    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++)
-        if ((uint64_t)s[i].VirtualAddress + s[i].Misc.VirtualSize > nt->OptionalHeader.SizeOfImage) return;
+    /* Hustler adds sections, and a mod may put the size of the game's own build back in the header: a section past that size
+     * is fine as long as it lies in the same mapping. */
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; i++) {
+        MEMORY_BASIC_INFORMATION e;
+        if ((uint64_t)s[i].VirtualAddress + s[i].Misc.VirtualSize <= nt->OptionalHeader.SizeOfImage || !s[i].Misc.VirtualSize) continue;
+        if (!VirtualQuery(base + s[i].VirtualAddress + s[i].Misc.VirtualSize - 1, &e, sizeof e) || e.AllocationBase != m.AllocationBase) return;
+    }
     /* Windows' own files and the graphics driver's are never the game. Not GetModuleFileName: it may wait for a library
      * being loaded, whose notice waits for our lock */
     wchar_t file[MAX_PATH] = L"", *dir = file;

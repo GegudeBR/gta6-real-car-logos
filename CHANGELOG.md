@@ -1,5 +1,40 @@
 # Changelog
 
+## 2.3
+Names, in the 13 languages:
+- 94 more vehicles show a real name: trucks, buses, engines, military vehicles, helicopters, planes, boats, bicycles and trailers. Kenworth T800, International 4700, GMC Value Van, Gillig Phantom, CAT 793D, Pierce Arrow XT, F-16, M1 Abrams, Bell 206L, Airbus H160, Sea-Doo, Bertram, Azimut, Schwinn, Citi Bike and more.
+- 12 names corrected: '77 F-250, Ranger, '86 K5 Blazer, '91 S-10, Crew Chief 715, '74 Ford Econoline, Maverick X3, '85 M3, Ram Quad Cab and others. The short name and the maker shown on entry now follow. Full tables in `docs/VEHICLES.md`.
+
+Phone and menus:
+- The maker logos next to each vehicle in the phone's garage app, and the large one on the vehicle's page, are the real ones: 64 makers. 47 vehicles still have no logo of their own there.
+- If your game's interface file was already changed by another mod (a radio mod, for example), the installer asks whether to continue and leaves most of these logos out.
+
+Badges:
+- Brown or beige patches behind badges are gone (E 63, Civic Type R, '85 CRX, ambulance and many others): the plate used a plastic that ages. It is now matt black.
+- Logo colours that were never defined, so shown black or colourless, are fixed on the Skyline (red R), the '74 Econoline, the Escalade, the Ford oval of the Transit and others.
+- Steering wheels: leftovers of the old emblem removed on 147 steering wheel files. Chrysler wings with the blue field on the 300C.
+- Grilles that were filled by a plain plate behind the logo are open again (Mustang GT, G 63, Silverado 1500, '80 Impala, Camaro SS, ambulance, Express).
+- Redone after a tester's list: Audi S3 (it said S4), Vision 6 Cabriolet, '65 and new Mustang, '85 M3 (three stripes), Riviera, Shelby Cobra, '32 Ford, Huracan and Urus script, SF90, Bronco, Durango '98, Wrangler, '95 Patrol, Vespa, Dodge Ram Van, '88 911 (turbo), Cougar, X5, Isuzu Elf.
+
+Seats, wheels, sills:
+- Right maker on seats, wheel caps, calipers and sills of about 30 cars, among them Senna, Continental GT, Huracan, Lexus IS 300, Riviera, Caprice, Mustang '65, Infiniti Q45, F12berlinetta.
+
+Trucks, buses and machines (new):
+- Real badges: Kenworth (T800, Hauler), International (4700, 4700 Armored, S-1700, 9000, 4300 ambulance), Pierce fire engine, BAE Caiman, MCI and Greyhound coach, Gillig airport bus, Schopf, Clark, Hitachi excavator, American crane, CAT 793D, JLG, Case IH Farmall, GMC Value Van, Club Car, Invacare.
+- Machines which had received a Mitsubishi badge by mistake now carry their own maker.
+
+Trailers, boats, bicycles, trains (new):
+- John Deere sprayer, Amazone spreader, Big Tex, Ifor Williams, Load Trail, Carry-On, Cheetah and other trailers, CAT generator, Amtrak, MIA Mover.
+- Boats with their makers and engines: Riva, Cigarette, Bertram, Contender, Carolina Skiff, Highfield, Crownline, Sea-Doo, Sea Ray, Azimut; Mercury, Yamaha and Honda outboards.
+- Bicycles: Crestline, Saracen, Pinarello, Skyway, Schwinn, Citi Bike.
+
+Loader:
+- Fixed for Hustler and for launchers which change the size written in the game's header: the mod could stay silent there.
+
+Still the game's own, for want of a clean logo file: the Riviera and Divo scripts, the 512 TR and LP 700-4 badges, the "Deluxe" script, mud flaps of the Kenworth and International. Kellison and a few machine names are plain lettering, not a logo. From afar, many steering wheels keep the old emblem. CANIS and CRAWLER BRAWLER stay on two Scrambler liveries.
+
+All this was checked outside the game (renders, and every file read back the way the loader gives it). It has not been confirmed in the game yet: tell me what you see.
+
 ## 2.2
 Launchers:
 - New loader made for LMB 0.9, Hustler and Tequila, which read the game files in another way (crash at start on LMB 0.9, original badges and names on Tequila). Tested outside the game only on these three: please tell me how it goes. Thanks to the players who reported it and sent their findings.
