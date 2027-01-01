@@ -44,7 +44,7 @@ typedef struct {
     uint64_t archive_size;
     uint32_t flags;
     int first, count;
-    const uint8_t *data; /* the whole file, as read */
+    const uint8_t *data; /* the whole file, mapped */
     wchar_t path[MAX_PATH + 300];
     void *streamed; /* the same file, opened by DirectStorage */
     volatile LONG state; /* 0 not checked yet, 1 in use, 2 refused */
@@ -64,11 +64,13 @@ typedef NTSTATUS(NTAPI *ReadFn)(HANDLE, HANDLE, PIO_APC_ROUTINE, PVOID, PIO_STAT
 static Patch g_patches[MAX_PATCHES];
 static Part g_parts[MAX_PARTS];
 static int g_patch_count, g_count;
+static struct { uint64_t from, last; int part; } g_index[MAX_PARTS]; /* by place; last: the furthest end up to this one */
+static int g_indexed;
 static uint64_t g_first = UINT64_MAX, g_last;
 static ReadFn g_read;
 static FILE *g_log;
 static CRITICAL_SECTION g_lock;
-static volatile LONG g_unsigned_ok, g_pending;
+static volatile LONG g_unsigned_ok, g_pending, g_told; /* told: parts named in the log, the first 200 */
 static __declspec(thread) int t_not_ours; /* DirectStorage itself is reading: its requests were seen to before */
 static volatile LONG g_sheet_read; /* a part of the cars' sheets was given since the last look through memory */
 static const Patch *g_sheets;      /* peugeot205_fiches.carpatch */
@@ -138,13 +140,59 @@ static int is_start(const Part *r, uint64_t at) {
     return 0;
 }
 
+static int by_place(const void *a, const void *b) {
+    uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+    return x < y ? -1 : x > y;
+}
+
+static int by_number(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }
+
+/* Once, when every patch is loaded, before the first read is followed. */
+static void make_index(void) {
+    for (int i = 0; i < g_count; i++) {
+        g_index[i].from = g_parts[i].offset;
+        g_index[i].part = i;
+    }
+    qsort(g_index, (size_t)g_count, sizeof *g_index, by_place);
+    for (int i = 0; i < g_count; i++) {
+        const Part *r = &g_parts[g_index[i].part];
+        uint64_t end = r->offset + (r->new_length > r->old_length ? r->new_length : r->old_length);
+        g_index[i].last = i && g_index[i - 1].last > end ? g_index[i - 1].last : end;
+    }
+    g_indexed = g_count;
+}
+
+/* The parts that meet these bytes, in the order they were loaded (the last one wins). -1: more than there is room for. */
+#define MEET 256
+static int meeting(uint64_t at, uint64_t end, int *found) {
+    int low = 0, high = g_indexed, n = 0;
+    while (low < high) { /* the first part that begins at `end` or later */
+        int mid = (low + high) / 2;
+        if (g_index[mid].from < end) low = mid + 1;
+        else high = mid;
+    }
+    for (int i = low - 1; i >= 0 && g_index[i].last > at; i--) {
+        const Part *r = &g_parts[g_index[i].part];
+        if (at >= r->offset + r->new_length && at >= r->offset + r->old_length) continue;
+        if (n == MEET) return -1;
+        found[n++] = g_index[i].part;
+    }
+    if (n > 1) qsort(found, (size_t)n, sizeof *found, by_number);
+    return n;
+}
+
+/* Goes through the parts that may meet [at, end): all of them when there are too many to list. */
+#define EACH_MEETING(i, at, end) \
+    int found_[MEET], n_ = meeting(at, end, found_), m_ = n_ < 0 ? g_count : n_; \
+    for (int k_ = 0, i; k_ < m_ && (i = n_ < 0 ? k_ : found_[k_], 1); k_++)
+
 /* Whether a part answers a read that begins at `at`. */
 static int answers(const Part *r, uint64_t at) {
     if (!r->start_count || is_start(r, at)) return 1;
     /* a read that goes on inside an entry which was replaced where it stood (an added one has 16 old bytes)... */
     if (r->old_length <= 16 || at <= r->offset || at >= r->offset + r->old_length) return 0;
     /* ...unless a piece of a neighbour that grew begins right there (found by a player, AlwaysGH) */
-    for (int i = 0; i < g_count; i++) {
+    EACH_MEETING(i, at, at + 1) {
         const Part *o = &g_parts[i];
         if (o != r && o->start_count && at >= o->offset && at < o->offset + o->new_length &&
             o->patch->archive_size == r->patch->archive_size && o->patch->state != 2 && is_start(o, at)) return 0;
@@ -155,7 +203,7 @@ static int answers(const Part *r, uint64_t at) {
 static void swap(HANDLE file, uint8_t *buffer, uint64_t at, uint64_t got) {
     LARGE_INTEGER size;
     size.QuadPart = -1;
-    for (int i = 0; i < g_count; i++) {
+    EACH_MEETING(i, at, at + got) {
         Part *r = &g_parts[i];
         uint64_t from = at > r->offset ? at : r->offset;
         uint64_t to = at + got < r->offset + r->new_length ? at + got : r->offset + r->new_length;
@@ -164,7 +212,7 @@ static void swap(HANDLE file, uint8_t *buffer, uint64_t at, uint64_t got) {
         if ((uint64_t)size.QuadPart != r->patch->archive_size || !usable(file, r->patch)) continue;
         memcpy(buffer + (from - at), r->new_bytes + (from - r->offset), to - from);
         if (r->patch == g_sheets) InterlockedExchange(&g_sheet_read, 1);
-        if (InterlockedIncrement(&r->hits) <= 8)
+        if (InterlockedIncrement(&r->hits) == 1 && InterlockedIncrement(&g_told) <= 200)
             say("%ls: part %d given (%llu bytes at +%llu)", r->patch->name, i - r->patch->first,
                 (unsigned long long)(to - from), (unsigned long long)(from - r->offset));
     }
@@ -175,7 +223,7 @@ static int wanted(HANDLE file, uint64_t at, uint64_t length) {
     LARGE_INTEGER size;
     size.QuadPart = -1;
     if (at >= g_last || at + length <= g_first) return 0;
-    for (int i = 0; i < g_count; i++) {
+    EACH_MEETING(i, at, at + length) {
         const Part *r = &g_parts[i];
         if (at >= r->offset + r->new_length || at + length <= r->offset) continue;
         if (size.QuadPart < 0 && !GetFileSizeEx(file, &size)) return 0;
@@ -222,38 +270,42 @@ static NTSTATUS NTAPI read_hook(HANDLE file, HANDLE event, PIO_APC_ROUTINE apc, 
 
 /* ---- the patch files ---- */
 
-/* Room for a patch, far from everything else. The contents stay in memory for the whole session, gigabytes of them with many
- * patches, and malloc may put them right where the game is loaded next. Launchers need free pages within 2 GB of the game for
- * their hooks: without them Suspect gives up its fast graphics heap (5 frames a second). Windows puts nothing here by itself. */
-static uint8_t *far_room(uint64_t size) {
+/* A patch file, seen in place: Windows reads only the parts the game asks for, and may drop them again. Gigabytes of address
+ * space with many patches, so it is put far from everything else: launchers need free pages within 2 GB of the game for their
+ * hooks, and without them Suspect gives up its fast graphics heap (5 frames a second). Windows puts nothing here by itself. */
+static const uint8_t *far_view(HANDLE map, uint64_t size) {
     static uint64_t next = 0x400000000000ull; /* 64 TB */
     uint64_t whole = (size + 0xFFFF) & ~0xFFFFull;
     for (int i = 0; i < 64; i++) {
-        uint8_t *d = VirtualAlloc((void *)next, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        const uint8_t *d = MapViewOfFileEx(map, FILE_MAP_READ, 0, 0, 0, (void *)next);
         next += d ? whole : 1ull << 32;
         if (d) return d;
     }
-    return VirtualAlloc(NULL, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    return MapViewOfFile(map, FILE_MAP_READ, 0, 0, 0);
 }
 
 /* Layout (little endian): "CARPATCH", u32 version 2, u32 flags, u32 parts, u32 0, u64 archive size; per
  * part: u64 offset, u64 old length, u64 new length, u32 starts, u32 0, the starts (u64 each), the
- * original bytes, the new bytes. The contents stay in memory: the parts point into them. */
+ * original bytes, the new bytes. The file stays mapped: the parts point into it. */
 static void load_patch(const wchar_t *path, const wchar_t *name) {
-    FILE *f = _wfopen(path, L"rb");
-    if (!f) {
+    HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_RANDOM_ACCESS, NULL);
+    if (f == INVALID_HANDLE_VALUE) {
         say("%ls: cannot be opened", name);
         return;
     }
-    uint8_t *d = NULL;
+    const uint8_t *d = NULL;
     uint64_t size = 0, at = 32, archive = 0;
-    if (_fseeki64(f, 0, SEEK_END) == 0) {
-        size = (uint64_t)_ftelli64(f);
-        rewind(f);
-        if (size >= 32 && size < (1ull << 31)) d = far_room(size);
+    LARGE_INTEGER length;
+    if (GetFileSizeEx(f, &length) && length.QuadPart >= 32 && length.QuadPart < (1ll << 31)) {
+        size = (uint64_t)length.QuadPart;
+        HANDLE map = CreateFileMappingW(f, NULL, PAGE_READONLY, 0, 0, NULL);
+        if (map) {
+            d = far_view(map, size);
+            CloseHandle(map); /* the view keeps it */
+        }
     }
-    int ok = d && fread(d, 1, size, f) == size;
-    fclose(f);
+    CloseHandle(f);
+    int ok = d != NULL;
     uint32_t version = 0, flags = 0, count = 0;
     if (ok) {
         memcpy(&version, d + 8, 4);
@@ -286,14 +338,14 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
             Part *o = &g_parts[k];
             if (o->patch->archive_size == archive && r->offset < o->offset + o->old_length && o->offset < r->offset + r->old_length) {
                 say("%ls: replaces the same data as %ls, ignored", name, o->patch->name);
-                if (d) VirtualFree(d, 0, MEM_RELEASE);
+                if (d) UnmapViewOfFile(d);
                 return;
             }
         }
     }
     if (!ok || at != size) {
         say("%ls: not a valid .carpatch file, ignored", name);
-        if (d) VirtualFree(d, 0, MEM_RELEASE);
+        if (d) UnmapViewOfFile(d);
         return;
     }
     _snwprintf(p->name, 63, L"%ls", name);
@@ -709,7 +761,7 @@ static int redirect(void *queue, const Request *q, EnqueueFn real) {
     BY_HANDLE_FILE_INFORMATION info;
     uint64_t size = 0;
     int n = 0, whole = -1;
-    for (int i = 0; i < g_count; i++) {
+    EACH_MEETING(i, at, end) {
         Part *r = &g_parts[i];
         if (at >= r->offset + r->new_length || end <= r->offset || !answers(r, at)) continue;
         if (!size) { /* asked each time: a file's address may be used again for another */
@@ -728,7 +780,7 @@ static int redirect(void *queue, const Request *q, EnqueueFn real) {
         p.file = r->patch->streamed;
         p.offset = (uint64_t)(r->new_bytes - r->patch->data) + (at - r->offset);
         real(queue, &p);
-        if (InterlockedIncrement(&r->hits) <= 8)
+        if (InterlockedIncrement(&r->hits) == 1 && InterlockedIncrement(&g_told) <= 200)
             say("%ls: part %d streamed (%u bytes at +%llu)", r->patch->name, (int)(r - g_parts) - r->patch->first, q->size, (unsigned long long)(at - r->offset));
         return 1;
     }
@@ -982,6 +1034,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
         say("no active car: nothing is changed");
         return TRUE;
     }
+    make_index();
     HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
     uint32_t flags = 0;
     for (int i = 0; i < g_patch_count; i++) flags |= g_patches[i].flags;
@@ -1018,8 +1071,6 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
                 streamed++;
                 say("reads followed in %ls", file);
             }
-    /* should the graphics card stop, Larp then writes in logs\play.log the command it stopped at; nothing else changes */
-    SetEnvironmentVariableW(L"LARP_D3D12_DRED", L"1");
     say("ready (streamed reads: %s, table reads: %s)", streamed ? "yes" : "NO", tables ? "yes" : "NO");
     return TRUE;
 }

@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.4
+Frame rate and memory (new loader):
+- Much lighter. The patches are now read from the disk when the game needs them, instead of being copied into memory at start: in a test outside the game with about 145 patches, the memory the loader takes for itself fell from 8.5 GB to 19 MB, and its start from 1.9 to 0.06 seconds.
+- It no longer turns on the game's detailed crash recording. A player measured large fps drops with it on Tequila. Thanks for the report and the figures. I have not measured the fps in the game myself: tell me if it is better for you.
+
+Badges and colours that were set but did not show:
+- The game keeps two copies of each vehicle's settings, and 2.3 changed only one. Both are changed now: about 180 sticker colours and 200 vehicle settings. This is what left a blue DHL van, and the Sanchez shown as a Mitsubishi instead of a Yamaha.
+- Wheel caps with the wrong maker: fixed on the Riviera, the '65 Mustang, the '61 Comet, the Infiniti Q45, the Crown Victoria and the Kellison J4.
+
+Names, in the 13 languages:
+- 21 more real names, among them Boeing 747 and 767, Cessna 172, 188, 408 and Citation X, Learjet 45, Extra EA-300, Stearman, New Flyer Xcelsior and CAT 963D. 17 names corrected. Full tables in `docs/VEHICLES.md`.
+- The Rumpo is now a GMC Savana (it was a Ford): name, grille, rear badges and steering wheel.
+- The Reclaimer is a Ford Ranger: its badges no longer say F-150.
+
+Steering wheels:
+- 26 cars redone. Around some logos the steering wheel showed random pieces of pictures. Among them: Riviera, Reatta, Skylark, 300C, Mark VIII, Navigator, Tesla, Sprinter, Sienna, Durango, Grand Caravan, '95 Patrol, GMC Value Van.
+
+Cars:
+- Audi S3 (rings instead of the zigzags), 512 TR badge, Divo and Riviera scripts, Lincoln Mark VIII, Navigator, 300C, Impala '80 and '95, Cayenne headlights, X5 sills, '88 911 livery, Golf and Transit ovals, Dodge Ram Van, F-100, Vespa, Maverick X3, Baja Bug and sand rail.
+- The hole left behind the badge of the Eclipse, and the base of the old logo on the '97 Eclipse, are closed.
+
+Trucks, buses, planes:
+- Kenworth badge, damaged Kodiak grilles, International ambulance, New Flyer buses, Greyhound coach, Club Car, Amtrak, John Deere and CAT machines.
+- American Airlines, Avianca, Maersk and Extra on the planes.
+- More liveries: DHL (rear of the vans, trailer, plane), Ryder, Crowley, Tropical Shipping, Baskin-Robbins, Roto-Rooter, Cemex, AmeriGas, Inca Kola, Buc-ee's. The Monster trailer shows its whole logo.
+
+Boats, trailers, bicycles:
+- About 85 boat pictures: Contender, Cigarette, Carolina Skiff, Crownline, Riviera, Sea-Doo, with Suzuki, Yamaha and Honda outboards, and the party pontoons.
+- Big Tex in yellow, Kuhn, Marshall, AW Trailers and Bravo trailers, Citi Bike in blue, Skyway on every BMX sticker.
+
+Still the game's own, for want of a clean logo file: the LP 700-4 badge, the mark of the Carry-On trailer and a few made-up sponsors on the Baja Bug and the boats.
+
+All this was checked outside the game (renders, and every file read back the way the loader gives it), not confirmed in the game yet: tell me what you see.
+
 ## 2.3
 Names, in the 13 languages:
 - 94 more vehicles show a real name: trucks, buses, engines, military vehicles, helicopters, planes, boats, bicycles and trailers. Kenworth T800, International 4700, GMC Value Van, Gillig Phantom, CAT 793D, Pierce Arrow XT, F-16, M1 Abrams, Bell 206L, Airbus H160, Sea-Doo, Bertram, Azimut, Schwinn, Citi Bike and more.

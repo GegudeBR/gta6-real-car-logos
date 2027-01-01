@@ -1,6 +1,6 @@
 # Vehicles
 
-273 vehicles show their real name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.7** the 19 added in 1.7, **2.0** the 7 added or renamed in 2.0, **2.2** the 9 added or renamed in 2.2. The 94 vehicles added in 2.3 (trucks, buses, aircraft, boats, bicycles, trailers) and the names corrected in 2.3 are in the two tables at the end.
+294 vehicles show their real name. The second column is the model id in the game files. **New** marks the 34 vehicles added in 1.2, **1.7** the 19 added in 1.7, **2.0** the 7 added or renamed in 2.0, **2.2** the 9 added or renamed in 2.2. The 94 vehicles added in 2.3 (trucks, buses, aircraft, boats, bicycles, trailers) and the names corrected in 2.3 are in two tables further down, and the same goes for the 21 vehicles added and 17 corrected in 2.4.
 
 ## -
 
@@ -161,13 +161,13 @@
 | '98 Crown Victoria | `stanier` |
 | Crown Victoria | `stanierg2` |
 | E-350 | `speedo` |
-| E-350 Van | `rumpo` |
+| Savana **2.4** | `rumpo` |
 | '74 Econoline | `youga2` |
 | Expedition | `aleutian` |
 | Explorer | `montagne` |
 | Explorer Sport Trac | `montagnepu` |
 | Explorer XLT | `montagnexl` |
-| '77 F-250 **2.3** | `reclaimerclassic` |
+| '77 F-100 **2.4** | `reclaimerclassic` |
 | '56 F-100 | `slamvan` |
 | Ranger **2.3** | `reclaimer` |
 | F-150 Raptor | `caracara4x4` |
@@ -271,7 +271,7 @@
 
 | Real name | Game model |
 |---|---|
-| BearCat **2.0** | `riot` |
+| BearCat **2.4** | `riot` |
 
 ## Lexus
 
@@ -546,3 +546,51 @@
 | Can-Am Outlaw | Can-Am Maverick X3 | `outlaw` |
 | Vespa Primavera | Piaggio Vespa Primavera | `ragno` |
 | '85 BMW 3 Series | '85 BMW M3 | `sentinelclassic2` |
+
+## Added in 2.4
+
+| Name in the game | Real name | Game model |
+|---|---|---|
+| '77 BF Bandito | Volkswagen '77 Sand Rail | `bandito` |
+| Bravado Swamp Blaster | Palm Beach Swamp Buggy | `swamp` |
+| HVY Bulldozer | CAT 963D | `bulldozer` |
+| Lifta | CAT Forklift | `forklift` |
+| Whiffler Bus | New Flyer Xcelsior | `bus2` |
+| Bottcher 015A | Boeing 767 | `jet2` |
+| Bottcher 020 | Boeing 747 | `jet` |
+| Bottcher Duster | Boeing Stearman Model 75 | `duster` |
+| Buckingham Shamal | Learjet 45 | `shamal` |
+| Lapwing 300-H | Cessna 188 | `duster2` |
+| Lapwing Mallard | Extra EA-300 | `mallard` |
+| Lapwing Mammatus | Cessna 172 | `mammatus` |
+| Lapwing Nimbus | Cessna Citation X | `nimbus` |
+| Lapwing Streamer 216-C | Cessna 408 | `216cstreamer` |
+| Mammoth Dodo | Cessna 208 | `dodo` |
+| Shift-E FAN-E | Spin Dash | `eboost` |
+| Jack Sheepe Mucker | Kuhn Slinger | `muckspreader` |
+| Bale Trailer | AW Trailers Ultima | `baletrailer` |
+| Grain Trailer | Marshall Trailer | `graintrailer` |
+| HVY Trailer | Bravo Trailer | `trailerbaggage1` |
+| HVY Trailer | Bravo Trailer | `trailerbaggage2` |
+
+## Corrected in 2.4
+
+| Name in 2.3 | Name in 2.4 | Game model |
+|---|---|---|
+| Ford '77 F-250 | Ford '77 F-100 | `reclaimerclassic` |
+| Kenworth Hauler | Kenworth K100 | `hauler` |
+| JLG Telehandler | Telehandler | `telehandler` |
+| CAT 793D | Haul Truck | `dump` |
+| Brute BearCat | Lenco BearCat | `riot` |
+| Azimut | Azimut Atlantis 45 | `torlan` |
+| Beneteau | Beneteau 57 | `marquis` |
+| Carolina Skiff | Carolina Skiff 198 DLV | `skivvy` |
+| Contender | Contender 25T | `lurepredator` |
+| Crownline | Crownline 275 | `tao` |
+| Bertram | Bertram 31 | `seaenchantress` |
+| Highfield | Highfield Sport 900 | `nepa` |
+| Highfield | Highfield Sport 660 | `dinghy` |
+| Frauscher 700 GT | Frauscher 1017 GT | `speeder700gt` |
+| Riviera | Riviera M290 | `squalo` |
+| Skater 500 | Skater 388 | `blade500` |
+| Ford E-350 Van | GMC Savana | `rumpo` |

@@ -2,7 +2,7 @@
 
 ## ➡️ [Download the mod](https://github.com/robin00795/gta6-real-car-logos/releases/latest)
 
-Take `Vrais-Logos-Voitures-2.3.zip`. The green "Code" button only gives the source code, which does not install.
+Take `Vrais-Logos-Voitures-2.4.zip`. The green "Code" button only gives the source code, which does not install.
 
 **Optional: the city too.** [Welcome to Miami](https://github.com/robin00795/gta6-welcome-to-miami/releases/latest) puts real brands on the shops, restaurants, gas stations, malls, billboards and road signs, and Vice City becomes Miami. It is a separate mod: install one or both, in any order. More on [its page](https://github.com/robin00795/gta6-welcome-to-miami).
 
@@ -18,7 +18,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 - Real badges on the cars: Ford, Chevrolet, Porsche, Lamborghini, BMW, Mercedes, Cadillac, Rolls-Royce and more. Traffic cars wear them too.
 - Real badges on 148 steering wheels, and real names or logos on wheels, brake calipers, seats and moulded texts.
 - Motorbikes and quads too: Ducati, BMW, Honda, Yamaha, KTM, Suzuki, Harley-Davidson, Vespa and Can-Am, on every livery.
-- 273 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
+- 294 vehicles show their real name, in the 13 game languages. See the [vehicle list](docs/VEHICLES.md).
 - No game file is modified: the changes are applied in memory.
 
 ## Screenshots
@@ -30,6 +30,16 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 | ![Mercedes-AMG](docs/images/mercedes-amg-rear.jpg) | ![Range Rover Sport](docs/images/range-rover-sport-rear.jpg) |
 | ![Chrysler 300C steering wheel](docs/images/chrysler-300c-steering-wheel.jpg) | |
 
+## What's new in 2.4
+
+- **Lighter loader:** patches are read from the disk instead of filling the memory, and the setting a player linked to large fps drops on Tequila is gone. The fps gain is not measured in the game yet.
+- **Colours and makers that did not show in 2.3** now do: DHL vans, the Yamaha Sanchez and about 380 other settings.
+- **21 more real names** (mostly aircraft, buses and machines), 17 corrected. The Rumpo is a GMC Savana, the Reclaimer wears Ranger badges.
+- **Steering wheels of 26 cars redone**, without stray bits of pictures around the logo.
+- **Boats, planes, trucks and trailers:** many more real liveries.
+
+Checked outside the game only so far. If you added the optional fuel flaps file of the Refuel Mod made for Real Car Logos 2.3, run its `Uninstall-flaps-for-logos.bat` before updating: that file only fits 2.3. Full list in the [changelog](CHANGELOG.md).
+
 ## What's new in 2.3
 
 - **94 more real names:** trucks, buses, aircraft, boats, bicycles and trailers. 12 names corrected.
@@ -38,7 +48,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 - **No more brown patches** behind badges, cleaner steering wheels, right maker on seats, wheels and sills.
 - **Loader fixed** for Hustler.
 
-Checked outside the game only so far. Full list in the [changelog](CHANGELOG.md).
+Full list in the [changelog](CHANGELOG.md).
 
 ## What's new in 2.2
 
@@ -121,9 +131,11 @@ Names and logos belong to their owners.
 ## Version française
 
 Remplace les logos fictifs des voitures par ceux des vraies marques, y compris dans la circulation.
-273 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
+294 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
 
-Nouveautés de la 2.3 : 94 vrais noms de plus (camions, bus, avions, hélicoptères, bateaux, vélos, remorques), 12 noms corrigés, vrais badges sur les camions, engins, bateaux et vélos, vrais logos de marque dans le garage du téléphone, fonds bruns derrière les badges supprimés, volants, sièges et jantes repris, chargeur corrigé pour Hustler. Contrôlé hors du jeu seulement pour l'instant.
+Nouveautés de la 2.4 : chargeur bien plus léger en mémoire, et sans le réglage qu'un joueur relie à de grosses chutes de fps sur Tequila (gain pas encore mesuré en jeu), couleurs et marques qui n'apparaissaient pas en 2.3 (fourgons DHL, Sanchez Yamaha), 21 vrais noms de plus et 17 corrigés, Rumpo en GMC Savana, badges Ranger sur le Reclaimer, volants de 26 voitures refaits, beaucoup de livrées de bateaux, avions et camions. Contrôlé hors du jeu seulement pour l'instant. Si tu as ajouté le fichier de trappes à essence du Refuel Mod prévu pour la 2.3, lance d'abord son `Uninstall-flaps-for-logos.bat` : il ne va qu'avec la 2.3.
+
+Nouveautés de la 2.3 : 94 vrais noms de plus (camions, bus, avions, hélicoptères, bateaux, vélos, remorques), 12 noms corrigés, vrais badges sur les camions, engins, bateaux et vélos, vrais logos de marque dans le garage du téléphone, fonds bruns derrière les badges supprimés, volants, sièges et jantes repris, chargeur corrigé pour Hustler.
 
 Nouveautés de la 2.2 : chargeur prévu pour LMB 0.9, Hustler et Tequila (essayé hors du jeu seulement), installeur en anglais qui demande s'il faut continuer quand les fichiers du jeu diffèrent, volants réparés, vrais noms Volkswagen, Rolls-Royce et autres, beaucoup de badges, intérieurs et livrées refaits.
 
