@@ -365,6 +365,26 @@ static void load_patch(const wchar_t *path, const wchar_t *name) {
     say("%ls: active, %u parts", name, count);
 }
 
+/* One text table holds the names of the cars and of the places, and one patch only can replace it. The car mod brings
+ * noms_<language>, the city mod lieux_<language> (places only) and lieux_<language>_voitures (both): which one is used
+ * depends on what is in the folder. Returns 1 when `name` gives way to another. */
+static int gives_way(const wchar_t *dir, const wchar_t *name) {
+    wchar_t lang[40], path[MAX_PATH + 300];
+    int both = 0, cars = !_wcsnicmp(name, L"noms_", 5);
+    if (!cars && _wcsnicmp(name, L"lieux_", 6)) return 0;
+    _snwprintf(lang, 39, L"%ls", name + (cars ? 5 : 6));
+    lang[39] = 0;
+    wchar_t *end = wcschr(lang, L'.');
+    if (!end) return 0;
+    *end = 0;
+    if (!cars && end - lang > 9 && !_wcsicmp(end - 9, L"_voitures")) end[-9] = 0, both = 1;
+    _snwprintf(path, MAX_PATH + 299, L"%ls\\carswap\\noms_%ls.carpatch", dir, lang);
+    int has_cars = GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;
+    _snwprintf(path, MAX_PATH + 299, L"%ls\\carswap\\lieux_%ls_voitures.carpatch", dir, lang);
+    int has_both = GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;
+    return cars ? has_both : both ? !has_cars : has_cars;
+}
+
 /* ---- the signature check ---- */
 
 /* mov al,[rdx+8]; test al,1; sete dl; jmp: "check this archive's signature?" (vicerpf, vicerpf_mods.cpp) */
@@ -1026,7 +1046,8 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     if (find != INVALID_HANDLE_VALUE) {
         do {
             _snwprintf(path, MAX_PATH + 300, L"%ls\\carswap\\%ls", dir, fd.cFileName);
-            load_patch(path, fd.cFileName);
+            if (gives_way(dir, fd.cFileName)) say("%ls: not needed, another one holds these names", fd.cFileName);
+            else load_patch(path, fd.cFileName);
         } while (FindNextFileW(find, &fd));
         FindClose(find);
     }
@@ -1048,6 +1069,9 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID reserved) {
     HMODULE streaming = GetModuleHandleW(L"dstorage.dll");
     if (streaming) {
         follow_factory((uint8_t *)streaming);
+        /* a program that names it in its own import table (CNF) was given its address before this mod could change the export */
+        if (g_factory && replace_import(GetModuleHandleW(NULL), "dstorage.dll", "DStorageGetFactory", (void *)factory_hook))
+            say("DirectStorage: followed from the program's own table");
         HANDLE t = CreateThread(NULL, 0, late_streaming, NULL, 0, NULL);
         if (t) CloseHandle(t);
     }

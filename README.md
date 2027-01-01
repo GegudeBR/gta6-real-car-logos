@@ -32,13 +32,14 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 
 ## What's new in 2.4
 
+- **Works with CNF,** through [cnf-loader](https://github.com/scarlettdoppler/cnf-loader/releases) ([how to](#with-cnf)).
 - **Lighter loader:** patches are read from the disk instead of filling the memory, and the setting a player linked to large fps drops on Tequila is gone. The fps gain is not measured in the game yet.
 - **Colours and makers that did not show in 2.3** now do: DHL vans, the Yamaha Sanchez and about 380 other settings.
 - **21 more real names** (mostly aircraft, buses and machines), 17 corrected. The Rumpo is a GMC Savana, the Reclaimer wears Ranger badges.
 - **Steering wheels of 26 cars redone**, without stray bits of pictures around the logo.
 - **Boats, planes, trucks and trailers:** many more real liveries.
 
-Checked outside the game only so far. If you added the optional fuel flaps file of the Refuel Mod made for Real Car Logos 2.3, run its `Uninstall-flaps-for-logos.bat` before updating: that file only fits 2.3. Full list in the [changelog](CHANGELOG.md).
+The zip was checked outside the game; on CNF I play with these same logos. If you added the optional fuel flaps file of the Refuel Mod made for Real Car Logos 2.3, run its `Uninstall-flaps-for-logos.bat` before updating: that file only fits 2.3. Full list in the [changelog](CHANGELOG.md).
 
 ## What's new in 2.3
 
@@ -82,6 +83,7 @@ Pictures by the tester. They show the tester's proposal; in 2.0 a few parts stay
 
 - the game, Xbox version 1.0.2.1. With another version or changed game files, the installer tells you what differs and asks if you want to continue;
 - a launcher that loads the `.dll` files of its `mods` folder: VIctory Suspect, VIctory, Vodka, Larp, Bandaid, LMB, BEER, Hustler or Tequila (another launcher of this kind may work too). LMB 0.9, Hustler and Tequila were only tested outside the game;
+- or CNF with [cnf-loader](https://github.com/scarlettdoppler/cnf-loader/releases), see [With CNF](#with-cnf);
 - about 3 GB free on the drive of the `mods` folder.
 
 ## Install
@@ -96,6 +98,12 @@ The installer builds the patches from your own copy of the game. It takes a few 
 To update from an older version, do the same: the installer replaces it.
 
 To remove the mod, run `Uninstall.bat`.
+
+### With CNF
+
+CNF does not load mods by itself. Install [cnf-loader](https://github.com/scarlettdoppler/cnf-loader/releases) first (a free mod loader by scarlettdoppler, not included here), then run `Install.bat` and give **the CNF folder** instead of a `mods` folder: the installer finds `bin\mods`, and tells you if cnf-loader is missing.
+
+CNF also keeps pictures it has already shown. After installing, updating or removing the mod, open CNF's settings, **System** tab, and empty its caches. Or close the game and empty the `texture_cache` and `zlib_cache` folders in `%LOCALAPPDATA%\cnf`. Otherwise old brands stay on screen, often until you come close.
 
 ## Known limits
 
@@ -133,7 +141,7 @@ Names and logos belong to their owners.
 Remplace les logos fictifs des voitures par ceux des vraies marques, y compris dans la circulation.
 294 véhicules affichent aussi leur vrai nom, dans les 13 langues du jeu. Aucun fichier du jeu n'est modifié.
 
-Nouveautés de la 2.4 : chargeur bien plus léger en mémoire, et sans le réglage qu'un joueur relie à de grosses chutes de fps sur Tequila (gain pas encore mesuré en jeu), couleurs et marques qui n'apparaissaient pas en 2.3 (fourgons DHL, Sanchez Yamaha), 21 vrais noms de plus et 17 corrigés, Rumpo en GMC Savana, badges Ranger sur le Reclaimer, volants de 26 voitures refaits, beaucoup de livrées de bateaux, avions et camions. Contrôlé hors du jeu seulement pour l'instant. Si tu as ajouté le fichier de trappes à essence du Refuel Mod prévu pour la 2.3, lance d'abord son `Uninstall-flaps-for-logos.bat` : il ne va qu'avec la 2.3.
+Nouveautés de la 2.4 : compatible avec CNF, chargeur bien plus léger en mémoire, et sans le réglage qu'un joueur relie à de grosses chutes de fps sur Tequila (gain pas encore mesuré en jeu), couleurs et marques qui n'apparaissaient pas en 2.3 (fourgons DHL, Sanchez Yamaha), 21 vrais noms de plus et 17 corrigés, Rumpo en GMC Savana, badges Ranger sur le Reclaimer, volants de 26 voitures refaits, beaucoup de livrées de bateaux, avions et camions. Contrôlé hors du jeu seulement pour l'instant. Si tu as ajouté le fichier de trappes à essence du Refuel Mod prévu pour la 2.3, lance d'abord son `Uninstall-flaps-for-logos.bat` : il ne va qu'avec la 2.3.
 
 Nouveautés de la 2.3 : 94 vrais noms de plus (camions, bus, avions, hélicoptères, bateaux, vélos, remorques), 12 noms corrigés, vrais badges sur les camions, engins, bateaux et vélos, vrais logos de marque dans le garage du téléphone, fonds bruns derrière les badges supprimés, volants, sièges et jantes repris, chargeur corrigé pour Hustler.
 
@@ -149,5 +157,7 @@ Nouveautés de la 2.0 : badges refaits avec l'aide d'un testeur, voir les [planc
 2. Ferme le jeu et son lanceur.
 3. Dézippe le dossier ailleurs que dans `mods`.
 4. Lance `Install.bat`, puis donne le dossier du jeu et le dossier `mods`.
+
+**Avec CNF :** CNF ne charge pas de mods tout seul. Installe d'abord [cnf-loader](https://github.com/scarlettdoppler/cnf-loader/releases) (chargeur de mods gratuit de scarlettdoppler, pas fourni ici), puis donne à `Install.bat` **le dossier de CNF** : il trouve `bin\mods` et prévient si cnf-loader manque. Ensuite, vide les caches de CNF (réglages, onglet **System**, ou jeu fermé les dossiers `texture_cache` et `zlib_cache` de `%LOCALAPPDATA%\cnf`), sinon d'anciennes marques restent à l'écran.
 
 Pour enlever le mod : `Uninstall.bat`. Les détails sont dans [README.txt](paquet/README.txt).

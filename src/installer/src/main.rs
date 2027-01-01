@@ -21,6 +21,8 @@ use vicerpf_core::write::{naming, plan_in_place, Change, InPlace};
 
 const MAGIC: &[u8; 8] = b"LOGOPAK1";
 const DLL: &str = "carswap.dll";
+const CNF: &str = "cnf.exe";
+const CACHE: &str = "CNF keeps pictures it has already shown: open its settings, System tab, and empty its caches,\nor old brands can stay on screen.";
 mod product; // what differs between Real Car Logos and Welcome to Miami
 use product::{NAME, NEEDS, NO_ROOM, PAK, SAVE, TEMP, THINGS};
 
@@ -605,6 +607,15 @@ fn mods_folder(given: Option<String>) -> Result<PathBuf> {
             }
         }
     };
+    // CNF: its folder, its bin folder or cnf.exe itself may be given; mods are in bin\mods, which may not be there yet
+    let at = if m.is_file() { m.parent().map(Path::to_path_buf).unwrap_or_default() } else { m.clone() };
+    for bin in [at.join("bin"), at.clone()] {
+        if bin.join(CNF).is_file() {
+            let mods = bin.join("mods");
+            std::fs::create_dir_all(&mods).with_context(|| format!("{}: cannot be made", mods.display()))?;
+            return Ok(mods);
+        }
+    }
     ensure!(m.is_dir(), "{}: no such folder", m.display());
     // the launcher's own folder was given
     let inside = m.join("mods");
@@ -614,6 +625,11 @@ fn mods_folder(given: Option<String>) -> Result<PathBuf> {
     Ok(m)
 }
 
+/// The bin folder of CNF, when `mods` is its mods folder.
+fn cnf_bin(mods: &Path) -> Option<&Path> {
+    mods.parent().filter(|b| b.join(CNF).is_file())
+}
+
 fn not_running(mods: &Path) -> Result<()> {
     if cfg!(feature = "essai") {
         return Ok(());
@@ -621,7 +637,7 @@ fn not_running(mods: &Path) -> Result<()> {
     let o = std::process::Command::new("tasklist").args(["/fo", "csv", "/nh"]).output().context("tasklist")?;
     for l in String::from_utf8_lossy(&o.stdout).to_lowercase().lines() {
         let n = l.trim_start_matches('"');
-        if ["vodka", "victory", "larp", "lmb", "beer", "hustler", "tequila", "bandaid", "darner"].iter().any(|p| n.starts_with(p)) {
+        if ["vodka", "victory", "larp", "lmb", "beer", "hustler", "tequila", "bandaid", "darner", "cnf"].iter().any(|p| n.starts_with(p)) {
             bail!("close the game and its launcher, then try again ({} is running)", n.split('"').next().unwrap_or(""));
         }
     }
@@ -724,6 +740,14 @@ fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()>
     }
     let mods = mods_folder(mods)?;
     not_running(&mods)?;
+    if let Some(bin) = cnf_bin(&mods) {
+        println!("\nCNF found: {}", bin.display());
+        if !bin.join("avrt.dll").is_file() {
+            println!("\nWARNING: CNF does not load mods by itself, and cnf-loader is not there (no avrt.dll next to cnf.exe).");
+            println!("Without it this mod does nothing. Get it here, before or after this install:\n  https://github.com/scarlettdoppler/cnf-loader/releases");
+            ensure!(sure || yes("Continue? (y/n)")?, "cancelled, nothing was changed");
+        }
+    }
     let car = mods.join("carswap");
     let ours: Vec<&str> = patches(&pack)?.iter().map(|p| text(p, "out")).collect::<Result<_>>()?;
     let others = other_patches(&car, &ours)?;
@@ -769,6 +793,9 @@ fn install(game: Option<String>, mods: Option<String>, sure: bool) -> Result<()>
             println!("  {l}");
         }
     }
+    if cnf_bin(&mods).is_some() {
+        println!("\n{CACHE}");
+    }
     println!("\nTo remove the mod: Uninstall.bat");
     Ok(())
 }
@@ -803,6 +830,9 @@ fn run(args: Vec<String>) -> Result<()> {
         not_running(&mods)?;
         ensure!(undo(&mods)?, "this mod is not installed there");
         println!("\nRemoved, everything is as before");
+        if cnf_bin(&mods).is_some() {
+            println!("\n{CACHE}");
+        }
         return Ok(());
     }
     install(game, mods, sure)

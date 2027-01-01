@@ -10,6 +10,7 @@ YOU NEED
 - a launcher that loads the .dll files of its "mods" folder: VIctory Suspect, VIctory, Vodka, Larp,
   Bandaid, LMB (0.9 too), BEER, Hustler, Tequila. Seen in game with VIctory Suspect, LMB 0.8.1 and BEER;
   LMB 0.9, Hustler and Tequila were only tested outside the game. Another launcher of this kind may work too;
+  Also CNF, with cnf-loader: see "WITH CNF" below;
 - about 3 GB free on the drive of the mods folder.
 
 INSTALL
@@ -17,6 +18,15 @@ INSTALL
 2. Unzip the whole folder somewhere (not in the mods folder).
 3. Run Install.bat, give the game folder (the one with game_scarlett_master.exe), then the mods
    folder. Building takes a few minutes.
+
+WITH CNF
+1. CNF does not load mods by itself: install cnf-loader first (free, by scarlettdoppler, not included here):
+   https://github.com/scarlettdoppler/cnf-loader/releases
+2. Run Install.bat and give the CNF folder instead of a mods folder. The installer finds bin\mods, and
+   tells you if cnf-loader is missing.
+3. Empty CNF's caches: settings, System tab. Or close the game and empty the texture_cache and zlib_cache
+   folders in %LOCALAPPDATA%\cnf. Otherwise old brands stay on screen, often until you come close.
+   Do it again after each update.
 
 UPDATE
 Do the same: the installer replaces the older version.
@@ -65,6 +75,7 @@ IL TE FAUT
 - un lanceur qui charge les fichiers .dll de son dossier "mods" : VIctory Suspect, VIctory, Vodka, Larp,
   Bandaid, LMB (0.9 aussi), BEER, Hustler, Tequila. Vu en jeu avec VIctory Suspect, LMB 0.8.1 et BEER ;
   LMB 0.9, Hustler et Tequila n'ont ete testes que hors du jeu. Un autre lanceur de ce genre peut marcher aussi ;
+  Aussi CNF, avec cnf-loader : voir "AVEC CNF" ;
 - environ 3 Go libres sur le disque du dossier mods.
 
 INSTALLER
@@ -72,6 +83,15 @@ INSTALLER
 2. Dezippe tout le dossier quelque part (pas dans le dossier mods).
 3. Lance Install.bat, donne le dossier du jeu (celui qui contient game_scarlett_master.exe)
    puis le dossier mods. La fabrication prend quelques minutes.
+
+AVEC CNF
+1. CNF ne charge pas de mods tout seul : installe d'abord cnf-loader (gratuit, de scarlettdoppler, pas fourni ici) :
+   https://github.com/scarlettdoppler/cnf-loader/releases
+2. Lance Install.bat et donne le dossier de CNF a la place du dossier mods. L'installeur trouve bin\mods
+   et previent si cnf-loader manque.
+3. Vide les caches de CNF : reglages, onglet System. Ou, jeu ferme, vide les dossiers texture_cache et
+   zlib_cache de %LOCALAPPDATA%\cnf. Sinon d'anciennes marques restent a l'ecran, souvent jusqu'a ce que
+   tu t'approches. A refaire apres chaque mise a jour.
 
 METTRE A JOUR
 Fais pareil : l'installeur remplace l'ancienne version.

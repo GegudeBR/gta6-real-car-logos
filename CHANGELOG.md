@@ -1,8 +1,14 @@
 # Changelog
 
 ## 2.4
+CNF:
+- Works with CNF, through [cnf-loader](https://github.com/scarlettdoppler/cnf-loader/releases) (to install first, not included). Give the CNF folder to the installer: it finds `bin\mods` and tells you if cnf-loader is missing.
+- CNF keeps pictures it has already shown: after installing, empty its caches (settings, System tab), or old brands stay on screen.
+- I play on CNF with these logos and this way of loading them. The zip itself was only tested on a copy of the folders.
+
 Frame rate and memory (new loader):
 - Much lighter. The patches are now read from the disk when the game needs them, instead of being copied into memory at start: in a test outside the game with about 145 patches, the memory the loader takes for itself fell from 8.5 GB to 19 MB, and its start from 1.9 to 0.06 seconds.
+- Car names and the place names of Welcome to Miami 1.4 show together: the two share one text table. Update both mods.
 - It no longer turns on the game's detailed crash recording. A player measured large fps drops with it on Tequila. Thanks for the report and the figures. I have not measured the fps in the game myself: tell me if it is better for you.
 
 Badges and colours that were set but did not show:
