@@ -39,7 +39,7 @@ Works on GTA VI, Xbox build **1.0.2.1**, with a launcher that loads `.dll` mods.
 - **Steering wheels of 26 cars redone**, without stray bits of pictures around the logo.
 - **Boats, planes, trucks and trailers:** many more real liveries.
 
-The zip was checked outside the game; on CNF I play with these same logos. If you added the optional fuel flaps file of the Refuel Mod made for Real Car Logos 2.3, run its `Uninstall-flaps-for-logos.bat` before updating: that file only fits 2.3. Full list in the [changelog](CHANGELOG.md).
+The zip was checked outside the game; on CNF I play with these same logos. If you added the optional fuel flaps file of the Refuel Mod made for Real Car Logos 2.3, run its `Uninstall-flaps-for-logos.bat` before updating. It only fits 2.3; for 2.4 there is a new file, `Refuel-Mod-Flaps-for-Real-Car-Logos-2.4.zip`, on the page of the [Refuel Mod](https://github.com/robin00795/gta6-refuel-mod). Full list in the [changelog](CHANGELOG.md).
 
 ## What's new in 2.3
 

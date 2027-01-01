@@ -31,7 +31,7 @@ WITH CNF
 UPDATE
 Do the same: the installer replaces the older version.
 If you added the fuel flaps file of the Refuel Mod made for Real Car Logos 2.3, run its
-Uninstall-flaps-for-logos.bat first: that file only fits 2.3.
+Uninstall-flaps-for-logos.bat first: that file only fits 2.3. The one for 2.4 is on the page of the Refuel Mod.
 
 REMOVE
 Run Uninstall.bat: the mods folder goes back to what it was.
@@ -96,7 +96,7 @@ AVEC CNF
 METTRE A JOUR
 Fais pareil : l'installeur remplace l'ancienne version.
 Si tu as ajoute le fichier de trappes a essence du Refuel Mod prevu pour la 2.3, lance d'abord son
-Uninstall-flaps-for-logos.bat : il ne va qu'avec la 2.3.
+Uninstall-flaps-for-logos.bat : il ne va qu'avec la 2.3. Celui pour la 2.4 est sur la page du Refuel Mod.
 
 ENLEVER
 Lance Uninstall.bat : le dossier mods redevient comme avant.
